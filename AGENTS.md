@@ -58,6 +58,7 @@ shadcn 컴포넌트는 직접 작성하지 않고 CLI로 추가한다: `cd front
 | `GET /me` | 쿠키 토큰으로 로그인 사용자 확인 | `/auth/v1/user` |
 | `POST /logout` | 세션 종료, 쿠키 삭제 | `/auth/v1/logout` |
 | `POST /chat` | 규칙 기반 답변 (로그인 필요) | 인증 확인만 |
+| `POST /search` | 홈 화면 검색: `/chat`과 같은 규칙 기반 답변 (로그인 불필요) | 없음 |
 
 엔드포인트를 추가하거나 바꾸면 이 표도 고친다.
 

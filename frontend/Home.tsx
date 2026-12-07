@@ -1,5 +1,8 @@
-import { House, ImageIcon, Search, UserRound } from "lucide-react";
+import { useState } from "react";
+import type { SubmitEvent } from "react";
+import { House, Search, UserRound } from "lucide-react";
 
+import { api } from "@/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -13,7 +16,29 @@ function SidePanel({ title, text }: { title: string; text: string }) {
   );
 }
 
+type Result = { question: string; answer: string };
+
 export function Home() {
+  const [result, setResult] = useState<Result | null>(null);
+  const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+
+  async function search(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const question = String(new FormData(event.currentTarget).get("q") ?? "").trim();
+    if (!question || pending) return;
+    setError("");
+    setPending(true);
+    try {
+      const { answer } = await api<{ answer: string }>("/search", { question });
+      setResult({ question, answer });
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "검색에 실패했습니다.");
+    } finally {
+      setPending(false);
+    }
+  }
+
   return (
     // 1행: 로고 · 로그인 줄 / 2행: 좌우 패널과 본문 → 패널은 로그인 줄 아래에서 시작
     <div className="grid min-h-svh grid-cols-1 gap-6 bg-background p-6 font-sans md:grid-cols-[7rem_1fr_7rem] md:grid-rows-[auto_1fr] md:p-8">
@@ -35,19 +60,45 @@ export function Home() {
       <SidePanel title="왼쪽 패널" text="내용 준비 중" />
 
       <main className="flex min-w-0 flex-col gap-6">
-        {/* 와이어프레임의 X 표시 박스: 대표 이미지가 들어갈 자리 */}
+        {/* 메인 콘텐츠: 검색 결과가 나오는 자리 */}
         <section
-          aria-label="대표 이미지"
-          className="flex aspect-[2.15/1] w-full items-center justify-center rounded-lg border bg-muted text-muted-foreground"
+          aria-label="검색 결과"
+          aria-live="polite"
+          className="flex aspect-[2.15/1] w-full flex-col items-center justify-center gap-2 rounded-lg border bg-muted p-6 text-center"
         >
-          <ImageIcon className="size-12" aria-hidden />
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, textAlign: "center" }}>
+            <h4 style={{ margin: 0 }}>Quiz 01. 타이타닉호에 탄 승객은 총 몇 명인가요?</h4>
+
+            <button
+              type="button"
+              style={{
+                background: "transparent",
+                border: "1px solid currentColor",
+                color: "inherit",
+                padding: "4px 8px",
+                whiteSpace: "nowrap",
+                cursor: "pointer",
+              }}
+            >
+              정답 확인
+            </button>
+          </div>
+          {pending ? (
+            <p className="text-muted-foreground">검색 중…</p>
+          ) : error ? (
+            <p role="alert" className="text-destructive">{error}</p>
+          ) : result ? (
+            <>
+              <p className="text-sm text-muted-foreground">{result.question}</p>
+              <p className="text-2xl font-semibold">{result.answer}</p>
+            </>
+          ) : null}
         </section>
 
-        {/* 아직 기능 없음: 검색 API가 생기면 api()로 연결 */}
         <form
           role="search"
           className="relative mx-auto mt-auto w-full max-w-xl"
-          onSubmit={(event) => event.preventDefault()}
+          onSubmit={search}
         >
           <Search
             className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground"

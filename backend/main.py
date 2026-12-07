@@ -151,25 +151,35 @@ async def logout(response: Response, naebiseo_access: str | None = Cookie(defaul
     return {"ok": True}
 
 
-@app.post("/chat", dependencies=[Depends(require_frontend), Depends(current_user)])
-def chat(data: Question):
-    question = data.question.strip()
+def rule_answer(question: str) -> str:
+    question = question.strip()
 
     match = CAPITAL_QUESTION.fullmatch(question)
     if match:
         country = match.group(1)
-        return {"answer": f"{CAPITALS[country]}입니다."}
+        return f"{CAPITALS[country]}입니다."
 
     match = PLANET_QUESTION.fullmatch(question)
     if match:
         planet = match.group(1)
-        return {"answer": f"태양에서 {PLANETS[planet]} 행성입니다."}
+        return f"태양에서 {PLANETS[planet]} 행성입니다."
 
     match = CURRENCY_QUESTION.fullmatch(question)
     if match:
         country = match.group(1)
         if country == "대한민국":
             country = "한국"
-        return {"answer": f"{CURRENCIES[country]}입니다."}
+        return f"{CURRENCIES[country]}입니다."
 
-    return {"answer": "해당 정보가 없습니다."}
+    return "해당 정보가 없습니다."
+
+
+@app.post("/chat", dependencies=[Depends(require_frontend), Depends(current_user)])
+def chat(data: Question):
+    return {"answer": rule_answer(data.question)}
+
+
+# 홈 화면 검색: 로그인 없이 /chat과 같은 규칙으로 답한다
+@app.post("/search", dependencies=[Depends(require_frontend)])
+def search(data: Question):
+    return {"answer": rule_answer(data.question)}

@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { api } from "./api";
 import { LoginForm } from "@/components/login-form";
 import { Button } from "@/components/ui/button";
-import { Chat } from "./Chat";
+import { Admin } from "./admin/Admin";
 import { Home } from "./Home";
 import "./index.css";
 import "./style.css";
@@ -39,9 +39,9 @@ function App() {
     );
   }
   if (email) {
+    // 지금은 로그인하면 관리자 화면으로 보낸다 (관리자 권한 검사는 나중에 서버에서)
     return (
-      <Chat
-        email={email}
+      <Admin
         onLogout={() => {
           goHome();
           setEmail(null);
