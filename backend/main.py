@@ -1,12 +1,18 @@
+import base64
+import binascii
+import mimetypes
 import os
 import re
+import smtplib
+import time
+from email.message import EmailMessage
 from pathlib import Path
 
 import httpx
 from dotenv import load_dotenv
 from fastapi import Cookie, Depends, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 load_dotenv(Path(__file__).with_name(".env"))
 
@@ -80,6 +86,29 @@ class Credentials(BaseModel):
 
 class Question(BaseModel):
     question: str
+
+
+class Attachment(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    data: str  # base64로 인코딩한 파일 내용
+
+
+class ContactMessage(BaseModel):
+    reply_to: str = Field(max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+    content: str = Field(min_length=1, max_length=5000)
+    attachments: list[Attachment] = Field(default=[], max_length=3)
+
+
+# 메일 첨부로 받는 확장자와 크기 (프론트 안내 문구와 맞춘다)
+ATTACHMENT_TYPES = {
+    ".png", ".jpg", ".jpeg", ".gif", ".webp",
+    ".pdf", ".txt", ".doc", ".docx", ".hwp", ".hwpx",
+}
+MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024
+
+# 로그인 없이 쓰는 메일 보내기를 남용하지 못하게 IP마다 10분에 5번까지만 허용
+CONTACT_LIMIT, CONTACT_WINDOW = 5, 600
+contact_log: dict[str, list[float]] = {}
 
 
 def require_frontend(request: Request):
@@ -183,3 +212,48 @@ def chat(data: Question):
 @app.post("/search", dependencies=[Depends(require_frontend)])
 def search(data: Question):
     return {"answer": rule_answer(data.question)}
+
+
+# 홈 화면 메일 보내기: 받는 사람은 항상 SMTP_USER(운영자 본인) 메일함. 방문자 주소는 회신용(Reply-To)으로만 쓴다
+@app.post("/contact", dependencies=[Depends(require_frontend)])
+def contact(data: ContactMessage, request: Request):
+    user = os.getenv("SMTP_USER")
+    password = os.getenv("SMTP_APP_PASSWORD")
+    if not user or not password:
+        raise HTTPException(503, "메일 설정이 아직 되어 있지 않습니다.")
+
+    ip = request.client.host if request.client else "unknown"
+    now = time.time()
+    recent = [t for t in contact_log.get(ip, []) if now - t < CONTACT_WINDOW]
+    if len(recent) >= CONTACT_LIMIT:
+        raise HTTPException(429, "잠시 후 다시 시도해 주세요.")
+
+    message = EmailMessage()
+    message["Subject"] = f"[Solaude] {data.reply_to} 님이 보낸 메일"
+    message["From"] = user
+    message["To"] = user
+    message["Reply-To"] = data.reply_to
+    message.set_content(f"회신받을 이메일: {data.reply_to}\n\n{data.content}")
+
+    for file in data.attachments:
+        name = Path(file.name).name
+        if Path(name).suffix.lower() not in ATTACHMENT_TYPES:
+            raise HTTPException(400, f"첨부할 수 없는 파일 형식입니다: {name}")
+        try:
+            content = base64.b64decode(file.data, validate=True)
+        except binascii.Error as error:
+            raise HTTPException(400, f"첨부파일을 읽을 수 없습니다: {name}") from error
+        if len(content) > MAX_ATTACHMENT_BYTES:
+            raise HTTPException(400, f"첨부파일은 하나에 5MB까지 보낼 수 있습니다: {name}")
+        maintype, _, subtype = (mimetypes.guess_type(name)[0] or "application/octet-stream").partition("/")
+        message.add_attachment(content, maintype=maintype, subtype=subtype, filename=name)
+
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as smtp:
+            smtp.login(user, password)
+            smtp.send_message(message)
+    except (smtplib.SMTPException, OSError) as error:
+        raise HTTPException(502, "메일을 보내지 못했습니다. 잠시 후 다시 시도해 주세요.") from error
+
+    contact_log[ip] = recent + [now]
+    return {"ok": True}

@@ -7,7 +7,7 @@ import { StatusBadge } from "./Users";
 
 function SummaryCard({ label, value, warn = false }: { label: string; value: string; warn?: boolean }) {
   return (
-    <section className={cn("flex flex-col gap-1 rounded-lg border p-4", warn && "border-yellow-300 bg-yellow-50")}>
+    <section className={cn("flex flex-col gap-1 rounded-lg border p-4", warn && "border-yellow-300 bg-yellow-50 dark:border-yellow-700 dark:bg-yellow-950")}>
       <h2 className="text-sm text-muted-foreground">{label}</h2>
       <p className="text-2xl font-semibold">{value}</p>
     </section>

@@ -10,6 +10,10 @@
     font-family: system-ui, sans-serif;
   }
 
+  /* 다크 모드: 위 고정 색 대신 테마 색을 쓰고, 선택 상자 등 브라우저 기본 요소도 어둡게 */
+  .dark { color-scheme: dark; }
+  .dark body { background: var(--background); color: var(--foreground); }
+
   /* 버튼·입력창·제목 스타일은 채팅 화면에만 적용 (shadcn 컴포넌트와 겹치지 않게) */
   .chat button, .chat input { font: inherit; }
 

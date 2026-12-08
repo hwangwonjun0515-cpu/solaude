@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { Flag, House, LayoutDashboard, Settings as SettingsIcon, UserRound, Users as UsersIcon } from "lucide-react";
+import { Flag, LayoutDashboard, Settings as SettingsIcon, UserRound, Users as UsersIcon } from "lucide-react";
 
-import { api } from "@/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dashboard } from "./Dashboard";
@@ -19,7 +18,7 @@ const menu = [
   { page: "settings", label: "설정", icon: SettingsIcon },
 ] as const;
 
-export function Admin({ onLogout }: { onLogout: () => void }) {
+export function Admin() {
   const [page, setPage] = useState<Page>("dashboard");
   const [notice, setNotice] = useState("");
   const [users, setUsers] = useState(initialUsers);
@@ -29,7 +28,6 @@ export function Admin({ onLogout }: { onLogout: () => void }) {
     maintenance: false,
     emailAlert: true,
   });
-  const [loggingOut, setLoggingOut] = useState(false);
 
   const openReports = reports.filter((report) => !report.done).length;
   const nameOf = (id: number) => users.find((user) => user.id === id)?.name;
@@ -56,27 +54,12 @@ export function Admin({ onLogout }: { onLogout: () => void }) {
     setNotice(`${label} 설정을 ${on ? "켰어요" : "껐어요"}.`);
   }
 
-  async function logout() {
-    setLoggingOut(true);
-    try {
-      await api("/logout", {});
-      onLogout();
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : "로그아웃 오류");
-    } finally {
-      setLoggingOut(false);
-    }
-  }
-
   const title = menu.find((item) => item.page === page)!.label;
 
   return (
-    <div className="grid min-h-svh grid-cols-1 bg-background font-sans md:grid-cols-[14rem_1fr]">
+    // 공통 틀(Layout)의 가운데 칸 안에 들어감: 로그아웃은 위 네비게이션에 있음
+    <div className="grid flex-1 grid-cols-1 rounded-lg border bg-background md:grid-cols-[14rem_1fr]">
       <nav aria-label="관리자 메뉴" className="flex flex-col gap-1 border-b p-4 md:border-r md:border-b-0">
-        <p className="mb-4 flex h-8 items-center gap-1.5 px-3 text-base font-semibold">
-          <House className="size-5" aria-hidden />
-          Solaude
-        </p>
         {menu.map(({ page: target, label, icon: Icon }) => (
           <Button
             key={target}
@@ -102,9 +85,6 @@ export function Admin({ onLogout }: { onLogout: () => void }) {
           <div className="flex items-center gap-2">
             <UserRound className="size-5 text-muted-foreground" aria-hidden />
             <span className="text-sm font-medium">관리자</span>
-            <Button variant="outline" size="sm" className="shadow-none" onClick={logout} disabled={loggingOut}>
-              {loggingOut ? "로그아웃 중…" : "로그아웃"}
-            </Button>
           </div>
         </header>
 
