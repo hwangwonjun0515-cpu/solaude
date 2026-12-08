@@ -51,7 +51,8 @@ export function Titanic() {
       <img
         src={titanicHero}
         alt="밤바다에서 기울어지며 가라앉는 타이타닉호"
-        className="aspect-[2.15/1] w-full rounded-lg border object-cover"
+        // 원본이 450×250px이라 그보다 크게 늘리면 흐려짐 → 원본 크기까지만 보여 주고 가운데 정렬
+        className="mx-auto w-full max-w-[450px] rounded-lg border"
       />
 
       {/* 프로젝트 소개 */}
