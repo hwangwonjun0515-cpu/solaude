@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { SubmitEvent } from "react";
 
 import { cn } from "cn";
 
+import { api } from "@/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -13,12 +14,8 @@ import titanicHero from "@/image/타이타닉.webp";
 // 1단계용 더미 데이터: 나중에 실제 데이터·모델 결과로 바꾼다
 const steps = ["데이터 탐색", "전처리", "모델 학습", "생존 예측"];
 
-const stats = [
-  { label: "학습 데이터", value: "891명" },
-  { label: "테스트 데이터", value: "418명" },
-  { label: "학습 데이터 생존자", value: "342명" },
-  { label: "학습 데이터 생존율", value: "38.4%" },
-];
+// 통계 카드 데이터는 백엔드 GET /titanic에서 받아온다
+type Stat = { label: string; value: number };
 
 const algorithms = [
   { name: "Logistic Regression", accuracy: 79 },
@@ -39,6 +36,11 @@ const selectClass =
 export function Titanic() {
   // 처음에는 기본 입력값(여성 · 25세 · 1등석)의 결과를 보여 준다
   const [survived, setSurvived] = useState(() => predict("여성", 25, "1등석"));
+  const [stats, setStats] = useState<Stat[]>([]);
+
+  useEffect(() => {
+    api<Stat[]>("/titanic").then(setStats).catch(() => setStats([]));
+  }, []);
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();

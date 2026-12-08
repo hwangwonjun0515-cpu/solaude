@@ -1,0 +1,3 @@
+class TitanicModel():
+
+    pass

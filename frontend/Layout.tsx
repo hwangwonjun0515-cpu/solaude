@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { AtSign, CodeXml, House, Mail, Moon, Sun, UserRound } from "lucide-react";
 
@@ -61,6 +61,34 @@ export function Layout({
   const [devToolsOpen, setDevToolsOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   // 화면 모드: 기본은 라이트, 고른 모드는 브라우저에 기억해 다음 방문에도 유지
+  const leftPanel = useRef<HTMLElement>(null);
+  const rightPanel = useRef<HTMLElement>(null);
+
+  // 스크롤하면 좌우 패널이 화면 위쪽(여백 32px)으로 따라옴: 위치만 바로 정하고,
+  // 실제 움직임은 CSS 전환(0.7초)이 맡아 부드럽게 뒤따라오는 느낌을 줌
+  useEffect(() => {
+    const GAP = 32; // 바깥 여백(md:p-8)과 같은 값
+    function follow() {
+      for (const panel of [leftPanel.current, rightPanel.current]) {
+        const area = panel?.parentElement;
+        if (!panel || !area || !panel.offsetParent) continue; // 좁은 화면에서 숨겨진 패널은 건너뜀
+        // 원래 자리에서 얼마나 내려가야 하는지 (페이지 맨 아래 여백을 넘지는 않게)
+        const wanted = window.scrollY - (panel.offsetTop - GAP);
+        const max = area.offsetTop + area.offsetHeight - GAP - panel.offsetTop - panel.offsetHeight;
+        panel.style.transform = `translateY(${Math.max(0, Math.min(wanted, max))}px)`;
+      }
+    }
+    follow();
+    window.addEventListener("scroll", follow, { passive: true });
+    // 창 크기나 화면 이동으로 페이지 길이가 바뀔 때도 다시 계산
+    const resize = new ResizeObserver(follow);
+    if (leftPanel.current?.parentElement) resize.observe(leftPanel.current.parentElement);
+    return () => {
+      window.removeEventListener("scroll", follow);
+      resize.disconnect();
+    };
+  }, []);
+
   const [dark, setDark] = useState(() => localStorage.getItem("theme") === "dark");
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
@@ -81,6 +109,7 @@ export function Layout({
 
   return (
     // 1행: 네비게이션 / 2행: 좌우 패널과 가운데 화면 → 네비게이션 칸은 아래 패널 칸과 폭이 맞음
+    // 좌우 패널은 스크롤하면 화면 위쪽으로 부드럽게 뒤따라옴 (아래 useEffect)
     <div className="grid min-h-svh grid-cols-1 gap-6 bg-background p-6 font-sans md:grid-cols-[7rem_1fr_7rem] md:grid-rows-[auto_1fr] md:p-8">
       <nav aria-label="사이트" className="grid grid-cols-1 gap-6 md:col-span-3 md:grid-cols-subgrid">
         {/* 홈 아이콘과 Solaude: 누르면 홈 화면으로 */}
@@ -126,7 +155,7 @@ export function Layout({
       </nav>
 
       {/* 왼쪽 패널: 아이콘만 보이다가 아이콘에 마우스를 올리면 그 아이콘 이름만 부드럽게 펼쳐짐 */}
-      <aside className="hidden items-center justify-center rounded-lg border bg-card px-2 shadow-sm md:flex">
+      <aside ref={leftPanel} className="hidden items-center justify-center rounded-lg border bg-card px-2 shadow-sm md:flex md:h-[calc(100svh-8rem)] md:self-start transition-transform duration-600 ease-out motion-reduce:transition-none">
         {/* 줄마다 가운데 정렬: 마우스를 올린 아이콘만 이름과 함께 살짝 옆으로 움직임 */}
         <div className="flex flex-col items-center gap-6">
           {/* 클릭하면 /titanic 화면으로 이동 (지금은 빈 화면) */}
@@ -179,7 +208,7 @@ export function Layout({
       <div className="flex min-w-0 flex-col">{children}</div>
 
       {/* 오른쪽 패널: 개발도구 아이콘을 누르면 아이콘이 위로 올라가고, 그 아래로 도구 목록이 차례로 펼쳐짐 */}
-      <aside className="hidden flex-col items-center rounded-lg border bg-card px-2 py-4 shadow-sm md:flex">
+      <aside ref={rightPanel} className="hidden flex-col items-center rounded-lg border bg-card px-2 py-4 shadow-sm md:flex md:overflow-y-auto md:h-[calc(100svh-8rem)] md:self-start transition-transform duration-500 ease-out motion-reduce:transition-none">
         {/* 위 여백: 닫혀 있으면 늘어나 아이콘을 가운데에, 열리면 줄어들어 아이콘을 위로 올림 */}
         <div className={cn(panelMotion, devToolsOpen ? "grow-0" : "grow")} />
         <button
