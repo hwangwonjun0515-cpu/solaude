@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { SubmitEvent } from "react";
 import { cn } from "cn";
 
-import { api } from "@/api";
+import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import {
   Card,

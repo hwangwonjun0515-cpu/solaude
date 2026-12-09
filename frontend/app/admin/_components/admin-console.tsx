@@ -3,11 +3,11 @@ import { Flag, LayoutDashboard, Settings as SettingsIcon, UserRound, Users as Us
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dashboard } from "./Dashboard";
+import { Dashboard } from "./dashboard";
 import { initialReports, initialUsers } from "./data";
-import { Reports } from "./Reports";
-import { Settings, type SettingKey } from "./Settings";
-import { Users } from "./Users";
+import { Reports } from "./reports";
+import { Settings, type SettingKey } from "./settings";
+import { Users } from "./users";
 
 type Page = "dashboard" | "users" | "reports" | "settings";
 
@@ -18,7 +18,7 @@ const menu = [
   { page: "settings", label: "설정", icon: SettingsIcon },
 ] as const;
 
-export function Admin() {
+export function AdminConsole() {
   const [page, setPage] = useState<Page>("dashboard");
   const [notice, setNotice] = useState("");
   const [users, setUsers] = useState(initialUsers);

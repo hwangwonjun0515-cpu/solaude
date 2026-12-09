@@ -1,8 +1,10 @@
+"use client";
+
 import { useRef, useState } from "react";
 import type { ReactNode, SubmitEvent } from "react";
 import { Check, Copy, FileText, House, Paperclip, X } from "lucide-react";
 
-import { api } from "@/api";
+import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

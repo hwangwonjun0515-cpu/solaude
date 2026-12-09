@@ -3,7 +3,7 @@ import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { todayUsage, type User } from "./data";
-import { StatusBadge } from "./Users";
+import { StatusBadge } from "./users";
 
 function SummaryCard({ label, value, warn = false }: { label: string; value: string; warn?: boolean }) {
   return (

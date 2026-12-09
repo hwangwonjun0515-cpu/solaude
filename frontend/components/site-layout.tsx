@@ -1,10 +1,15 @@
+"use client";
+
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { AtSign, CodeXml, House, Mail, Moon, Search, Sun, UserRound } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { cn } from "cn";
 
-import { api } from "@/api";
+import { api } from "@/lib/api";
 import {
   AwsLogo,
   CloudflareLogo,
@@ -13,11 +18,13 @@ import {
   KubernetesLogo,
   LangTailorLogo,
   NeonLogo,
+  NextjsLogo,
   VercelLogo,
 } from "@/components/dev-tool-icons";
 import { InstagramIcon, XIcon, YoutubeIcon } from "@/components/social-icons";
 import { Button } from "@/components/ui/button";
-import { ContactDialog } from "./ContactDialog";
+import { ContactDialog } from "@/components/contact-dialog";
+import { useAuthStore } from "@/stores/auth-store";
 
 const socialLinks = [
   { label: "유튜브", icon: YoutubeIcon, href: "https://www.youtube.com/@황원준-z9b" },
@@ -40,6 +47,7 @@ const devTools: MenuItem[] = [
   { label: "GitHub", logo: <GitHubLogo className="size-6 shrink-0" />, href: "https://github.com/hwangwonjun0515-cpu" },
   { label: "Cloudflare", logo: <CloudflareLogo className="size-6 shrink-0" />, href: "https://www.cloudflare.com/" },
   { label: "Vercel", logo: <VercelLogo className="size-6 shrink-0" />, href: "https://vercel.com/" },
+  { label: "Next.js", logo: <NextjsLogo className="size-6 shrink-0" />, href: "https://nextjs.org/" },
   { label: "Neon", logo: <NeonLogo className="size-6 shrink-0" />, href: "https://neon.com/" },
   { label: "Docker", logo: <DockerLogo className="size-6 shrink-0" />, href: "https://www.docker.com/" },
   { label: "Kubernetes", logo: <KubernetesLogo className="size-6 shrink-0" />, href: "https://kubernetes.io/" },
@@ -50,8 +58,8 @@ const devTools: MenuItem[] = [
 // 오른쪽 패널 해석 목록: 누르면 사이트 안의 각 화면으로 이동
 // 배 아이콘은 검은 선이라 다크 모드에서 뒤집고, 사주풀이 인장은 색이 정해진 배지라 그대로 둠
 const interpretations: MenuItem[] = [
-  { label: "타이타닉", logo: <img src="/ship.svg" alt="" className="size-6 shrink-0 dark:invert" />, href: "/titanic" },
-  { label: "사주풀이", logo: <img src="/saju-seal.svg" alt="" className="size-6 shrink-0" />, href: "#" }, // 화면이 생기면 주소를 넣음
+  { label: "타이타닉", logo: <Image src="/ship.svg" alt="" width={24} height={24} className="size-6 shrink-0 dark:invert" />, href: "/titanic" },
+  { label: "사주풀이", logo: <Image src="/saju-seal.svg" alt="" width={24} height={24} className="size-6 shrink-0" />, href: "#" }, // 화면이 생기면 주소를 넣음
 ];
 
 // 아이콘이 가운데 ↔ 위로 부드럽게 움직이게 하는 여백의 전환 효과
@@ -111,14 +119,16 @@ function PanelMenu({
                   open ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0",
                 )}
               >
-                <a
+                <Link
                   href={href}
                   {...(external && { target: "_blank", rel: "noopener noreferrer" })}
+                  // href="#"은 아직 화면이 없는 자리표시 링크: 눌러도 주소를 바꾸지 않음
+                  onClick={href === "#" ? (event) => event.preventDefault() : undefined}
                   className="flex items-center gap-3 rounded-md px-1 py-1.5 text-base font-medium hover:bg-muted"
                 >
                   {logo}
                   {label}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
@@ -129,15 +139,10 @@ function PanelMenu({
 }
 
 // 모든 화면의 공통 틀: 위 네비게이션 + 왼쪽 패널 + 가운데 화면(children) + 오른쪽 패널
-export function Layout({
-  email,
-  onLogout,
-  children,
-}: {
-  email: string | null;
-  onLogout: () => void;
-  children: ReactNode;
-}) {
+export function SiteLayout({ children }: { children: ReactNode }) {
+  const email = useAuthStore((state) => state.email);
+  const setEmail = useAuthStore((state) => state.setEmail);
+  const router = useRouter();
   // 오른쪽 패널에서 펼친 메뉴: 한 번에 하나만 펼침 (null이면 모두 접힘)
   const [openMenu, setOpenMenu] = useState<"devTools" | "interpret" | null>(null);
   const toggleMenu = (menu: "devTools" | "interpret") => setOpenMenu(openMenu === menu ? null : menu);
@@ -171,17 +176,19 @@ export function Layout({
     };
   }, []);
 
-  const [dark, setDark] = useState(() => localStorage.getItem("theme") === "dark");
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", dark);
+  // 처음 모드는 app/layout.tsx의 스크립트가 <html>에 붙여 둔 dark 표시가 정함
+  // 누를 때마다 그 표시를 뒤집고 기억해 둠 (아이콘은 아래에서 CSS dark: 로 바뀜)
+  function toggleDark() {
+    const dark = document.documentElement.classList.toggle("dark");
     localStorage.setItem("theme", dark ? "dark" : "light");
-  }, [dark]);
+  }
 
   async function logout() {
     setLoggingOut(true);
     try {
       await api("/logout", {});
-      onLogout();
+      router.replace("/");
+      setEmail(null);
     } catch (error) {
       alert(error instanceof Error ? error.message : "로그아웃 오류");
     } finally {
@@ -195,14 +202,14 @@ export function Layout({
     <div className="grid min-h-svh grid-cols-1 gap-6 bg-background p-6 font-sans md:grid-cols-[10rem_1fr_10rem] md:grid-rows-[auto_1fr] md:p-8">
       <nav aria-label="사이트" className="grid grid-cols-1 gap-6 md:col-span-3 md:grid-cols-subgrid">
         {/* 홈 아이콘과 Solaude: 누르면 홈 화면으로 */}
-        <a href="/" className="flex h-8 items-center gap-1.5 text-base md:justify-center font-semibold whitespace-nowrap">
+        <Link href="/" className="flex h-8 items-center gap-1.5 text-base md:justify-center font-semibold whitespace-nowrap">
           <House className="size-5" aria-hidden />
           Solaude
-        </a>
+        </Link>
 
         {/* 메인 글씨: 에이전트를 대표하는 중앙 상단 제목, 누르면 홈 화면으로 */}
         <h1 className="text-center text-3xl font-bold tracking-tight">
-          <a href="/">Solaude</a>
+          <Link href="/">Solaude</Link>
         </h1>
 
         {/* 오른쪽 패널 위 칸: 로그인 전엔 로그인, 로그인 후엔 관리자·로그아웃 */}
@@ -210,7 +217,7 @@ export function Layout({
           {email ? (
             <>
               <Button asChild variant="outline" size="sm">
-                <a href="/admin">관리자</a>
+                <Link href="/admin">관리자</Link>
               </Button>
               <Button variant="outline" size="sm" onClick={logout} disabled={loggingOut}>
                 {loggingOut ? "로그아웃 중…" : "로그아웃"}
@@ -220,7 +227,7 @@ export function Layout({
             <>
               <UserRound className="size-5 shrink-0 text-muted-foreground" aria-hidden />
               <Button asChild variant="outline" size="sm">
-                <a href="/login">로그인</a>
+                <Link href="/login">로그인</Link>
               </Button>
             </>
           )}
@@ -228,10 +235,11 @@ export function Layout({
           <Button
             variant="outline"
             size="icon-sm"
-            aria-label={dark ? "라이트 모드로 바꾸기" : "다크 모드로 바꾸기"}
-            onClick={() => setDark(!dark)}
+            aria-label="라이트·다크 모드 바꾸기"
+            onClick={toggleDark}
           >
-            {dark ? <Sun aria-hidden /> : <Moon aria-hidden />}
+            <Moon className="dark:hidden" aria-hidden />
+            <Sun className="hidden dark:block" aria-hidden />
           </Button>
         </div>
       </nav>

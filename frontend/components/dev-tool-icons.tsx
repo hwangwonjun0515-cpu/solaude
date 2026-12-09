@@ -1,8 +1,9 @@
+import Image from "next/image";
 import type { ComponentProps } from "react";
 
 // 개발도구 브랜드 로고: simple-icons(CC0, https://simpleicons.org)의 그림 데이터를 옮겨 둠 (패키지 설치 없음)
 // AWS는 simple-icons에 없어서 글자와 곡선으로 비슷하게 그림
-// 검은색 로고(GitHub·Vercel·AWS 글자)는 글자색을 따라가게 해 다크 모드에서도 보이게 함
+// 검은색 로고(GitHub·Vercel·Next.js·AWS 글자)는 글자색을 따라가게 해 다크 모드에서도 보이게 함
 function Logo({ path, color, ...props }: ComponentProps<"svg"> & { path: string; color: string }) {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill={color} aria-hidden {...props}>
@@ -36,6 +37,16 @@ export function VercelLogo(props: ComponentProps<"svg">) {
     <Logo
       color="currentColor"
       path="m12 1.608 12 20.784H0Z"
+      {...props}
+    />
+  );
+}
+
+export function NextjsLogo(props: ComponentProps<"svg">) {
+  return (
+    <Logo
+      color="currentColor"
+      path="M18.665 21.978C16.758 23.255 14.465 24 12 24 5.377 24 0 18.623 0 12S5.377 0 12 0s12 5.377 12 12c0 3.583-1.574 6.801-4.067 9.001L9.219 7.2H7.2v9.596h1.615V9.251l9.85 12.727Zm-3.332-8.533 1.6 2.061V7.2h-1.6v6.245Z"
       {...props}
     />
   );
@@ -85,5 +96,5 @@ export function AwsLogo(props: ComponentProps<"svg">) {
 
 // LangTailor 로고: 사용자가 보낸 이미지에서 새 부분만 잘라 public/langtailor.png로 저장해 둠
 export function LangTailorLogo({ className }: { className?: string }) {
-  return <img src="/langtailor.png" alt="" className={className} />;
+  return <Image src="/langtailor.png" alt="" width={24} height={24} className={className} />;
 }

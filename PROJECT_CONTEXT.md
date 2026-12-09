@@ -35,7 +35,7 @@
 
 | 항목 | 지금 저장소 | 목표 |
 |---|---|---|
-| 프론트 | React 19 + Vite (`frontend/`) | Next.js |
+| 프론트 | Next.js 16 (`frontend/`, 2026-12-09 Vite에서 옮김) | Next.js ✅ |
 | DB | Supabase (인증 + DB, PostgreSQL 기반) | PostgreSQL |
 | 백엔드 구조 | `backend/main.py` 한 파일 + `backend/titanic/`(controller · service · model) | 클린 아키텍처 + DDD |
 | AI 서버, 앱 | 없음 | AWS, Flutter |

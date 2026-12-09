@@ -1,13 +1,16 @@
+"use client";
+
 import { useState } from "react";
 import type { SubmitEvent } from "react";
 import { Search } from "lucide-react";
 
-import { api } from "@/api";
+import { api } from "@/lib/api";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 type Result = { question: string; answer: string };
 
-export function Home() {
+export default function HomePage() {
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -37,22 +40,11 @@ export function Home() {
         aria-live="polite"
         className="flex aspect-[2.15/1] w-full flex-col items-center justify-center gap-2 rounded-lg border bg-muted p-6 text-center"
       >
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, textAlign: "center" }}>
-          <h4 style={{ margin: 0 }}>Quiz 01. 타이타닉호에 탄 승객은 총 몇 명인가요?</h4>
-  
-          <button
-            type="button"
-            style={{
-              background: "transparent",
-              border: "1px solid currentColor",
-              color: "inherit",
-              padding: "4px 8px",
-              whiteSpace: "nowrap",
-              cursor: "pointer",
-            }}
-          >
+        <div className="flex flex-col items-center gap-2 text-center">
+          <h4>Quiz 01. 타이타닉호에 탄 승객은 총 몇 명인가요?</h4>
+          <Button type="button" variant="outline" size="sm">
             정답 확인
-          </button>
+          </Button>
         </div>
         {pending ? (
           <p className="text-muted-foreground">검색 중…</p>
