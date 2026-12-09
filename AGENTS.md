@@ -59,7 +59,7 @@ shadcn 컴포넌트는 직접 작성하지 않고 CLI로 추가한다: `cd front
 | `POST /logout` | 세션 종료, 쿠키 삭제 | `/auth/v1/logout` |
 | `POST /chat` | 규칙 기반 답변 (로그인 필요) | 인증 확인만 |
 | `POST /search` | 홈 화면 검색: `/chat`과 같은 규칙 기반 답변 (로그인 불필요) | 없음 |
-| `GET /titanic` | 타이타닉 화면 통계 카드 데이터 (지금은 값 모두 0, 로그인 불필요) | 없음 |
+| `GET /titanic` | 타이타닉 화면 통계 카드 데이터: `train.csv`, `test.csv`에서 계산 (로그인 불필요) | 없음 |
 | `POST /contact` | 홈 화면 메일 보내기: Gmail SMTP로 운영자 메일함에 발송 (로그인 불필요, IP당 10분 5회) | 없음 (`backend/.env`의 `SMTP_USER`, `SMTP_APP_PASSWORD` 사용) |
 
 엔드포인트를 추가하거나 바꾸면 이 표도 고친다.

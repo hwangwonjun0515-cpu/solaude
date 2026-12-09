@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { AtSign, CodeXml, House, Mail, Moon, Sun, UserRound } from "lucide-react";
+import { AtSign, CodeXml, House, Mail, Moon, Search, Sun, UserRound } from "lucide-react";
 
 import { cn } from "cn";
 
@@ -31,22 +31,102 @@ const sideItem = "group flex items-center rounded-md text-muted-foreground trans
 
 // 아이콘에 마우스를 올리면 그 아이콘 옆 이름만 부드럽게 펼쳐지는 효과 (모든 아이콘 공통)
 const revealLabel =
-  "max-w-0 overflow-hidden text-sm font-medium whitespace-nowrap opacity-0 transition-all duration-300 ease-out group-hover:ml-1.5 group-hover:max-w-20 group-hover:opacity-100 motion-reduce:transition-none";
+  "max-w-0 overflow-hidden text-lg font-medium whitespace-nowrap opacity-0 transition-all duration-300 ease-out group-hover:ml-1.5 group-hover:max-w-28 group-hover:opacity-100 motion-reduce:transition-none";
+
+type MenuItem = { label: string; logo: ReactNode; href: string; external?: boolean };
 
 // 오른쪽 패널 개발도구 목록: 누르면 새 탭에서 각 공식 사이트로 이동
-const devTools = [
-  { label: "GitHub", logo: GitHubLogo, href: "https://github.com/hwangwonjun0515-cpu" },
-  { label: "Cloudflare", logo: CloudflareLogo, href: "https://www.cloudflare.com/" },
-  { label: "Vercel", logo: VercelLogo, href: "https://vercel.com/" },
-  { label: "Neon", logo: NeonLogo, href: "https://neon.com/" },
-  { label: "Docker", logo: DockerLogo, href: "https://www.docker.com/" },
-  { label: "Kubernetes", logo: KubernetesLogo, href: "https://kubernetes.io/" },
-  { label: "AWS", logo: AwsLogo, href: "https://aws.amazon.com/" },
-  { label: "LangTailor", logo: LangTailorLogo, href: "https://langtailor.com/" },
+const devTools: MenuItem[] = [
+  { label: "GitHub", logo: <GitHubLogo className="size-6 shrink-0" />, href: "https://github.com/hwangwonjun0515-cpu" },
+  { label: "Cloudflare", logo: <CloudflareLogo className="size-6 shrink-0" />, href: "https://www.cloudflare.com/" },
+  { label: "Vercel", logo: <VercelLogo className="size-6 shrink-0" />, href: "https://vercel.com/" },
+  { label: "Neon", logo: <NeonLogo className="size-6 shrink-0" />, href: "https://neon.com/" },
+  { label: "Docker", logo: <DockerLogo className="size-6 shrink-0" />, href: "https://www.docker.com/" },
+  { label: "Kubernetes", logo: <KubernetesLogo className="size-6 shrink-0" />, href: "https://kubernetes.io/" },
+  { label: "AWS", logo: <AwsLogo className="size-6 shrink-0" />, href: "https://aws.amazon.com/" },
+  { label: "LangTailor", logo: <LangTailorLogo className="size-6 shrink-0" />, href: "https://langtailor.com/" },
+].map((tool) => ({ ...tool, external: true }));
+
+// 오른쪽 패널 해석 목록: 누르면 사이트 안의 각 화면으로 이동
+// 배 아이콘은 검은 선이라 다크 모드에서 뒤집고, 사주풀이 인장은 색이 정해진 배지라 그대로 둠
+const interpretations: MenuItem[] = [
+  { label: "타이타닉", logo: <img src="/ship.svg" alt="" className="size-6 shrink-0 dark:invert" />, href: "/titanic" },
+  { label: "사주풀이", logo: <img src="/saju-seal.svg" alt="" className="size-6 shrink-0" />, href: "#" }, // 화면이 생기면 주소를 넣음
 ];
 
-// 개발도구 아이콘이 가운데 ↔ 위로 부드럽게 움직이게 하는 여백의 전환 효과
+// 아이콘이 가운데 ↔ 위로 부드럽게 움직이게 하는 여백의 전환 효과
 const panelMotion = "transition-[flex-grow] duration-500 ease-out motion-reduce:transition-none";
+
+// 오른쪽 패널 메뉴 하나: 아이콘을 누르면 그 아래로 목록이 차례로 펼쳐짐 (개발도구·해석 공통)
+function PanelMenu({
+  id,
+  label,
+  icon,
+  items,
+  open,
+  onToggle,
+}: {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  items: MenuItem[];
+  open: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={label}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={onToggle}
+        className={cn(sideItem, open && "bg-muted text-foreground")}
+      >
+        <span className="flex size-10 items-center justify-center">{icon}</span>
+        <span className={revealLabel} aria-hidden>
+          {label}
+        </span>
+      </button>
+
+      {/* 목록: 높이가 0에서 내용 높이까지 부드럽게 늘어남 */}
+      <div
+        id={id}
+        className={cn(
+          "grid w-full transition-[grid-template-rows] duration-500 ease-out motion-reduce:transition-none",
+          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+        )}
+        inert={!open}
+      >
+        <div className="overflow-hidden">
+          <p className="mt-4 mb-2 px-1 text-base text-muted-foreground">{label}</p>
+          <ul className="flex flex-col gap-1">
+            {items.map(({ label, logo, href, external }, index) => (
+              <li
+                key={label}
+                // 항목마다 조금씩 늦게 나타나 위에서부터 차례로 펼쳐지는 느낌을 줌
+                style={{ transitionDelay: open ? `${index * 50}ms` : "0ms" }}
+                className={cn(
+                  "transition-all duration-300 ease-out motion-reduce:transition-none",
+                  open ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0",
+                )}
+              >
+                <a
+                  href={href}
+                  {...(external && { target: "_blank", rel: "noopener noreferrer" })}
+                  className="flex items-center gap-3 rounded-md px-1 py-1.5 text-base font-medium hover:bg-muted"
+                >
+                  {logo}
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </>
+  );
+}
 
 // 모든 화면의 공통 틀: 위 네비게이션 + 왼쪽 패널 + 가운데 화면(children) + 오른쪽 패널
 export function Layout({
@@ -58,7 +138,9 @@ export function Layout({
   onLogout: () => void;
   children: ReactNode;
 }) {
-  const [devToolsOpen, setDevToolsOpen] = useState(false);
+  // 오른쪽 패널에서 펼친 메뉴: 한 번에 하나만 펼침 (null이면 모두 접힘)
+  const [openMenu, setOpenMenu] = useState<"devTools" | "interpret" | null>(null);
+  const toggleMenu = (menu: "devTools" | "interpret") => setOpenMenu(openMenu === menu ? null : menu);
   const [loggingOut, setLoggingOut] = useState(false);
   // 화면 모드: 기본은 라이트, 고른 모드는 브라우저에 기억해 다음 방문에도 유지
   const leftPanel = useRef<HTMLElement>(null);
@@ -110,7 +192,7 @@ export function Layout({
   return (
     // 1행: 네비게이션 / 2행: 좌우 패널과 가운데 화면 → 네비게이션 칸은 아래 패널 칸과 폭이 맞음
     // 좌우 패널은 스크롤하면 화면 위쪽으로 부드럽게 뒤따라옴 (아래 useEffect)
-    <div className="grid min-h-svh grid-cols-1 gap-6 bg-background p-6 font-sans md:grid-cols-[7rem_1fr_7rem] md:grid-rows-[auto_1fr] md:p-8">
+    <div className="grid min-h-svh grid-cols-1 gap-6 bg-background p-6 font-sans md:grid-cols-[10rem_1fr_10rem] md:grid-rows-[auto_1fr] md:p-8">
       <nav aria-label="사이트" className="grid grid-cols-1 gap-6 md:col-span-3 md:grid-cols-subgrid">
         {/* 홈 아이콘과 Solaude: 누르면 홈 화면으로 */}
         <a href="/" className="flex h-8 items-center gap-1.5 text-base md:justify-center font-semibold whitespace-nowrap">
@@ -155,21 +237,9 @@ export function Layout({
       </nav>
 
       {/* 왼쪽 패널: 아이콘만 보이다가 아이콘에 마우스를 올리면 그 아이콘 이름만 부드럽게 펼쳐짐 */}
-      <aside ref={leftPanel} className="hidden items-center justify-center rounded-lg border bg-card px-2 shadow-sm md:flex md:h-[calc(100svh-8rem)] md:self-start transition-transform duration-600 ease-out motion-reduce:transition-none">
+      <aside ref={leftPanel} className="hidden items-center justify-center px-2 md:flex md:h-[calc(100svh-8rem)] md:self-start transition-transform duration-600 ease-out motion-reduce:transition-none">
         {/* 줄마다 가운데 정렬: 마우스를 올린 아이콘만 이름과 함께 살짝 옆으로 움직임 */}
         <div className="flex flex-col items-center gap-6">
-          {/* 클릭하면 /titanic 화면으로 이동 (지금은 빈 화면) */}
-          {/* 다른 아이콘처럼 평소엔 연하게, 마우스를 올리면 진하게 (img라 글자색 대신 투명도로 조절) */}
-          <a
-            href="/titanic"
-            className="group flex items-center rounded-md text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <img src="/ship.svg" alt="타이타닉" className="size-7 opacity-55 transition-opacity group-hover:opacity-100 dark:invert" />
-            <span className={revealLabel} aria-hidden>
-              타이타닉
-            </span>
-          </a>
-
           {/* 소셜 아이콘: 새 탭에서 각 사이트로 이동 */}
           {socialLinks.map(({ label, icon: Icon, href }) => (
             <a
@@ -181,8 +251,8 @@ export function Layout({
               className={sideItem}
             >
               {/* 배 아이콘(28px)과 가운데가 맞도록 같은 크기 칸에 넣음 */}
-              <span className="flex size-7 items-center justify-center">
-                <Icon className="size-5" />
+              <span className="flex size-10 items-center justify-center">
+                <Icon className="size-7" />
               </span>
               <span className={revealLabel} aria-hidden>
                 {label}
@@ -193,8 +263,8 @@ export function Layout({
           {/* 이메일: 누르면 메일 보내기 창이 열림 */}
           <ContactDialog>
             <button type="button" aria-label="이메일" className={sideItem}>
-              <span className="flex size-7 items-center justify-center">
-                <Mail className="size-5" />
+              <span className="flex size-10 items-center justify-center">
+                <Mail className="size-7" />
               </span>
               <span className={revealLabel} aria-hidden>
                 이메일
@@ -207,60 +277,31 @@ export function Layout({
       {/* 가운데: 주소에 따라 바뀌는 화면 */}
       <div className="flex min-w-0 flex-col">{children}</div>
 
-      {/* 오른쪽 패널: 개발도구 아이콘을 누르면 아이콘이 위로 올라가고, 그 아래로 도구 목록이 차례로 펼쳐짐 */}
-      <aside ref={rightPanel} className="hidden flex-col items-center rounded-lg border bg-card px-2 py-4 shadow-sm md:flex md:overflow-y-auto md:h-[calc(100svh-8rem)] md:self-start transition-transform duration-500 ease-out motion-reduce:transition-none">
+      {/* 오른쪽 패널: 개발도구·해석 중 누른 메뉴가 맨 위로 올라가 그 아래로 목록이 펼쳐지고, 다른 메뉴는 접힘 */}
+      <aside ref={rightPanel} className="hidden flex-col items-center px-2 py-4 md:flex md:overflow-y-auto md:h-[calc(100svh-8rem)] md:self-start transition-transform duration-500 ease-out motion-reduce:transition-none">
         {/* 위 여백: 닫혀 있으면 늘어나 아이콘을 가운데에, 열리면 줄어들어 아이콘을 위로 올림 */}
-        <div className={cn(panelMotion, devToolsOpen ? "grow-0" : "grow")} />
-        <button
-          type="button"
-          aria-label="개발도구"
-          aria-expanded={devToolsOpen}
-          aria-controls="dev-tools"
-          onClick={() => setDevToolsOpen(!devToolsOpen)}
-          className={cn(sideItem, devToolsOpen && "bg-muted text-foreground")}
-        >
-          <span className="flex size-7 items-center justify-center">
-            <CodeXml className="size-5" />
-          </span>
-          <span className={revealLabel} aria-hidden>
-            개발도구
-          </span>
-        </button>
-
-        {/* 목록: 높이가 0에서 내용 높이까지 부드럽게 늘어남 */}
-        <div
-          id="dev-tools"
-          className={cn(
-            "grid w-full transition-[grid-template-rows] duration-500 ease-out motion-reduce:transition-none",
-            devToolsOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-          )}
-          inert={!devToolsOpen}
-        >
-          <div className="overflow-hidden">
-            <p className="mt-4 mb-2 px-1 text-xs text-muted-foreground">개발 도구</p>
-            <ul className="flex flex-col gap-1">
-              {devTools.map(({ label, logo: Logo, href }, index) => (
-                <li
-                  key={label}
-                  // 항목마다 조금씩 늦게 나타나 위에서부터 차례로 펼쳐지는 느낌을 줌
-                  style={{ transitionDelay: devToolsOpen ? `${index * 50}ms` : "0ms" }}
-                  className={cn(
-                    "transition-all duration-300 ease-out motion-reduce:transition-none",
-                    devToolsOpen ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0",
-                  )}
-                >
-                  <a
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 rounded-md px-1 py-1.5 text-xs font-medium hover:bg-muted"
-                  >
-                    <Logo className="size-4 shrink-0" />
-                    {label}
-                  </a>
-                </li>
-              ))}
-            </ul>
+        <div className={cn(panelMotion, openMenu ? "grow-0" : "grow")} />
+        {/* 펼친 메뉴는 order-first로 맨 위에 놓임 */}
+        <div className="flex w-full flex-col items-center gap-6">
+          <div className={cn("flex w-full flex-col items-center", openMenu === "devTools" && "order-first")}>
+            <PanelMenu
+              id="dev-tools"
+              label="개발도구"
+              icon={<CodeXml className="size-7" />}
+              items={devTools}
+              open={openMenu === "devTools"}
+              onToggle={() => toggleMenu("devTools")}
+            />
+          </div>
+          <div className={cn("flex w-full flex-col items-center", openMenu === "interpret" && "order-first")}>
+            <PanelMenu
+              id="interpretations"
+              label="해석"
+              icon={<Search className="size-7" />}
+              items={interpretations}
+              open={openMenu === "interpret"}
+              onToggle={() => toggleMenu("interpret")}
+            />
           </div>
         </div>
         {/* 아래 여백: 항상 남는 공간을 채움 */}
