@@ -36,7 +36,7 @@ shadcn 컴포넌트는 직접 작성하지 않고 CLI로 추가한다: `cd front
 ### 프론트엔드 (`frontend/`)
 
 - 네트워크 요청은 `frontend/lib/api.ts`의 `api()`로만 보낸다. 다른 파일에서 `fetch`, axios 등을 직접 쓰지 않는다.
-- 요청 대상은 백엔드(`:8080`)뿐이다. `*.supabase.co`를 호출하지 않는다.
+- 요청 대상은 백엔드뿐이다. `api()`는 같은 사이트의 `/api/...`로 요청하고, `next.config.ts`의 rewrites가 `BACKEND_URL`(로컬 기본 `http://127.0.0.1:8080`, 배포는 Render 주소)로 전달한다. `*.supabase.co`를 호출하지 않는다.
 - `@supabase/supabase-js` 등 Supabase 클라이언트 패키지를 설치하거나 import하지 않는다.
 - Supabase URL·키·토큰을 코드, `frontend/.env*`, `NEXT_PUBLIC_*` 환경 변수에 두지 않는다. `NEXT_PUBLIC_*` 값은 브라우저에 그대로 노출된다.
 - 토큰을 `localStorage`, `sessionStorage`, 자바스크립트 변수에 저장하지 않는다. 로그인 상태는 백엔드가 설정한 httpOnly 쿠키로만 유지한다.

@@ -5,8 +5,8 @@ export class ApiError extends Error {
 }
 
 export async function api<T>(path: string, body?: object): Promise<T> {
-  const response = await fetch(`http://${window.location.hostname}:8080${path}`, {
-    credentials: "include",
+  // /api/... 요청은 next.config.ts의 rewrites가 백엔드로 전달한다
+  const response = await fetch(`/api${path}`, {
     ...(body && {
       method: "POST",
       headers: { "Content-Type": "application/json" },

@@ -26,6 +26,8 @@ export default function TitanicPage() {
       <Image
         src={titanicHero}
         alt="밤바다에서 기울어지며 가라앉는 타이타닉호"
+        // 화면 맨 위에 바로 보이는 그림이라 lazy(나중에 불러오기) 대신 바로 불러옴
+        loading="eager"
         // 원본이 450×250px이라 그보다 크게 늘리면 흐려짐 → 원본 크기까지만 보여 주고 가운데 정렬
         className="mx-auto w-full max-w-[450px] rounded-lg border"
       />
