@@ -28,12 +28,13 @@ class TitanicService():
     def get_stats(self):
         train_data = self.extract_train_data()
         test_data = self.extract_test_data()
-        train_survivors = sum(1 for passenger in train_data if passenger["Survived"] == "1")
+        survivor_count = sum(1 for passenger in train_data if passenger["Survived"] == "1")
+        # 키 이름은 프론트(survival-stats.tsx의 DATA_SUMMARY key)와 반드시 같아야 한다
         stats = {
-            "train_count": len(train_data),
+            "count": len(train_data),
             "test_count": len(test_data),
-            "train_survivors": train_survivors,
-            "train_survival_rate": round(train_survivors / len(train_data) * 100, 1),
+            "survivor_count": survivor_count,
+            "survival_rate": round(survivor_count / len(train_data) * 100, 1),
         }
         logger.info("타이타닉 통계: %s", stats)
         return stats
