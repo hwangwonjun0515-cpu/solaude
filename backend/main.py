@@ -19,7 +19,7 @@ from titanic.controller.titianic_controller import router as titanic_router
 load_dotenv(Path(__file__).with_name(".env"))
 
 app = FastAPI()
-FRONTEND_ORIGINS = ["http://127.0.0.1:3000", "http://localhost:3000"]
+FRONTEND_ORIGINS = ["http://127.0.0.1:3000", "http://localhost:3000", "https://solaude.com", "https://www.solaude.com"]
 COOKIE = "naebiseo_access"
 app.add_middleware(
     CORSMiddleware,
