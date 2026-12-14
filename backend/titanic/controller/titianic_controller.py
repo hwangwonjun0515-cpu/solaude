@@ -1,6 +1,6 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, Query
 
-from titanic.model.titanic_model import TitanicSummary
+from titanic.model.titanic_model import PreprocessRequest, PreprocessResult, TitanicFeature, TitanicSummary, TrainPage
 from titanic.service.titanic_service import TitanicService
 
 router = APIRouter()
@@ -10,9 +10,31 @@ async def get_titanic():
     # 타이타닉 화면의 통계 카드 데이터: 계산과 키 매핑은 서비스가 하고, 라우터는 그대로 반환만 한다
     return TitanicService().get_stats()
 
-@router.get("/titanic/train", response_model=TitanicSummary)
-async def get_train_passenger():
-    return None
+@router.get("/titanic/features", response_model=list[TitanicFeature])
+async def get_titanic_features():
+    # 피처 엔지니어링 표 데이터: 진단 계산과 필드 구성은 서비스가 하고, 라우터는 그대로 반환만 한다
+    return TitanicService().get_features()
+
+@router.post("/titanic/preprocess", response_model=PreprocessResult)
+async def preprocess_titanic(request: PreprocessRequest):
+    # 고른 피처·처리 방법 적용: 계산은 서비스가 하고, 잘못된 선택(ValueError)은 400으로 돌려준다
+    try:
+        return TitanicService().apply_preprocess(request.features)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+
+@router.get("/titanic/train", response_model=TrainPage)
+async def get_train_passenger(
+    column: str = Query("all", max_length=30),
+    keyword: str = Query("", max_length=100),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+):
+    # train.csv 원본 검색·페이지: 계산은 서비스가 하고, 잘못된 열 이름(ValueError)은 400으로 돌려준다
+    try:
+        return TitanicService().get_train_page(column, keyword, page, page_size)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
 
 @router.get("/titanic/test", response_model=TitanicSummary)
 async def get_test_passenger():

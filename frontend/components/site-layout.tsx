@@ -2,14 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { AtSign, CodeXml, House, Mail, Moon, Search, Sun, UserRound } from "lucide-react";
-import Image from "next/image";
+import { AtSign, CodeXml, House, Mail, Moon, Sun } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { cn } from "cn";
 
 import { api } from "@/lib/api";
+import { AppLauncher } from "@/components/app-launcher";
 import {
   AwsLogo,
   CloudflareLogo,
@@ -24,6 +24,7 @@ import {
 import { InstagramIcon, XIcon, YoutubeIcon } from "@/components/social-icons";
 import { Button } from "@/components/ui/button";
 import { ContactDialog } from "@/components/contact-dialog";
+import { ScrollToTopButton } from "@/components/scroll-to-top-button";
 import { useAuthStore } from "@/stores/auth-store";
 
 const socialLinks = [
@@ -55,17 +56,10 @@ const devTools: MenuItem[] = [
   { label: "LangTailor", logo: <LangTailorLogo className="size-6 shrink-0" />, href: "https://langtailor.com/" },
 ].map((tool) => ({ ...tool, external: true }));
 
-// 오른쪽 패널 해석 목록: 누르면 사이트 안의 각 화면으로 이동
-// 배 아이콘은 검은 선이라 다크 모드에서 뒤집고, 사주풀이 인장은 색이 정해진 배지라 그대로 둠
-const interpretations: MenuItem[] = [
-  { label: "타이타닉", logo: <Image src="/ship.svg" alt="" width={24} height={24} className="size-6 shrink-0 dark:invert" />, href: "/titanic" },
-  { label: "사주풀이", logo: <Image src="/saju-seal.svg" alt="" width={24} height={24} className="size-6 shrink-0" />, href: "#" }, // 화면이 생기면 주소를 넣음
-];
-
 // 아이콘이 가운데 ↔ 위로 부드럽게 움직이게 하는 여백의 전환 효과
 const panelMotion = "transition-[flex-grow] duration-500 ease-out motion-reduce:transition-none";
 
-// 오른쪽 패널 메뉴 하나: 아이콘을 누르면 그 아래로 목록이 차례로 펼쳐짐 (개발도구·해석 공통)
+// 오른쪽 패널 메뉴 하나: 아이콘을 누르면 그 아래로 목록이 차례로 펼쳐짐
 function PanelMenu({
   id,
   label,
@@ -144,8 +138,8 @@ export function SiteLayout({ children }: { children: ReactNode }) {
   const setEmail = useAuthStore((state) => state.setEmail);
   const router = useRouter();
   // 오른쪽 패널에서 펼친 메뉴: 한 번에 하나만 펼침 (null이면 모두 접힘)
-  const [openMenu, setOpenMenu] = useState<"devTools" | "interpret" | null>(null);
-  const toggleMenu = (menu: "devTools" | "interpret") => setOpenMenu(openMenu === menu ? null : menu);
+  const [openMenu, setOpenMenu] = useState<"devTools" | null>(null);
+  const toggleMenu = (menu: "devTools") => setOpenMenu(openMenu === menu ? null : menu);
   const [loggingOut, setLoggingOut] = useState(false);
   // 화면 모드: 기본은 라이트, 고른 모드는 브라우저에 기억해 다음 방문에도 유지
   const leftPanel = useRef<HTMLElement>(null);
@@ -202,8 +196,8 @@ export function SiteLayout({ children }: { children: ReactNode }) {
     <div className="grid min-h-svh grid-cols-1 gap-6 bg-background p-6 font-sans md:grid-cols-[10rem_1fr_10rem] md:grid-rows-[auto_1fr] md:p-8">
       <nav aria-label="사이트" className="grid grid-cols-1 gap-6 md:col-span-3 md:grid-cols-subgrid">
         {/* 홈 아이콘과 Solaude: 누르면 홈 화면으로 */}
-        <Link href="/" className="flex h-8 items-center gap-1.5 text-base md:justify-center font-semibold whitespace-nowrap">
-          <House className="size-5" aria-hidden />
+        <Link href="/" className="flex h-10 items-center gap-2 text-xl md:justify-center font-semibold whitespace-nowrap">
+          <House className="size-7" aria-hidden />
           Solaude
         </Link>
 
@@ -212,9 +206,9 @@ export function SiteLayout({ children }: { children: ReactNode }) {
           <Link href="/">Solaude</Link>
         </h1>
 
-        {/* 오른쪽 패널 위 칸: 로그인 전엔 로그인, 로그인 후엔 관리자·로그아웃 */}
-        <div className="flex h-8 items-center justify-end gap-2 md:justify-center">
-          {email ? (
+        {/* 오른쪽 패널 위 칸: 바로가기 런처(로그인·타이타닉·사주풀이), 로그인 후엔 관리자·로그아웃도 보임 */}
+        <div className="flex h-10 items-center justify-end gap-2 md:justify-center">
+          {email && (
             <>
               <Button asChild variant="outline" size="sm">
                 <Link href="/admin">관리자</Link>
@@ -223,23 +217,17 @@ export function SiteLayout({ children }: { children: ReactNode }) {
                 {loggingOut ? "로그아웃 중…" : "로그아웃"}
               </Button>
             </>
-          ) : (
-            <>
-              <UserRound className="size-5 shrink-0 text-muted-foreground" aria-hidden />
-              <Button asChild variant="outline" size="sm">
-                <Link href="/login">로그인</Link>
-              </Button>
-            </>
           )}
+          <AppLauncher />
           {/* 라이트 ↔ 다크 전환: 라이트일 때 달, 다크일 때 해 아이콘 */}
           <Button
             variant="outline"
-            size="icon-sm"
+            size="icon-lg"
             aria-label="라이트·다크 모드 바꾸기"
             onClick={toggleDark}
           >
-            <Moon className="dark:hidden" aria-hidden />
-            <Sun className="hidden dark:block" aria-hidden />
+            <Moon className="size-6 dark:hidden" aria-hidden />
+            <Sun className="hidden size-6 dark:block" aria-hidden />
           </Button>
         </div>
       </nav>
@@ -285,7 +273,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
       {/* 가운데: 주소에 따라 바뀌는 화면 */}
       <div className="flex min-w-0 flex-col">{children}</div>
 
-      {/* 오른쪽 패널: 개발도구·해석 중 누른 메뉴가 맨 위로 올라가 그 아래로 목록이 펼쳐지고, 다른 메뉴는 접힘 */}
+      {/* 오른쪽 패널: 개발도구 메뉴를 누르면 맨 위로 올라가 그 아래로 목록이 펼쳐짐 */}
       <aside ref={rightPanel} className="hidden flex-col items-center px-2 py-4 md:flex md:overflow-y-auto md:h-[calc(100svh-8rem)] md:self-start transition-transform duration-500 ease-out motion-reduce:transition-none">
         {/* 위 여백: 닫혀 있으면 늘어나 아이콘을 가운데에, 열리면 줄어들어 아이콘을 위로 올림 */}
         <div className={cn(panelMotion, openMenu ? "grow-0" : "grow")} />
@@ -301,20 +289,13 @@ export function SiteLayout({ children }: { children: ReactNode }) {
               onToggle={() => toggleMenu("devTools")}
             />
           </div>
-          <div className={cn("flex w-full flex-col items-center", openMenu === "interpret" && "order-first")}>
-            <PanelMenu
-              id="interpretations"
-              label="해석"
-              icon={<Search className="size-7" />}
-              items={interpretations}
-              open={openMenu === "interpret"}
-              onToggle={() => toggleMenu("interpret")}
-            />
-          </div>
         </div>
         {/* 아래 여백: 항상 남는 공간을 채움 */}
         <div className="grow" />
       </aside>
+
+      {/* 오른쪽 아래 "맨 위로" 버튼: 모든 화면 공통 */}
+      <ScrollToTopButton />
     </div>
   );
 }

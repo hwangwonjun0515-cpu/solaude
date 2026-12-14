@@ -1,18 +1,16 @@
 import Image from "next/image";
 
-import { cn } from "cn";
-
 import { Badge } from "@/components/ui/badge";
+import { FeatureTable } from "./_components/feature-table";
 import { SurvivalPredictor } from "./_components/survival-predictor";
 import { SurvivalStats } from "./_components/survival-stats";
+import { TocButton } from "./_components/toc-button";
 import titanicHero from "./titanic.webp";
 
 // 고정된 글과 그림은 서버에서 미리 그리는 Server Component
-// 백엔드 통계(SurvivalStats)와 예측 폼(SurvivalPredictor)만 브라우저에서 동작하는 Client Component
+// 백엔드 데이터(통계·피처 표)와 버튼·폼이 있는 부분만 브라우저에서 동작하는 Client Component
 
-// 1단계용 더미 데이터: 나중에 실제 데이터·모델 결과로 바꾼다
-const steps = ["데이터 탐색", "전처리", "모델 학습", "생존 예측"];
-
+// 04 모델 학습용 더미 데이터: 나중에 실제 모델 결과로 바꾼다
 const algorithms = [
   { name: "Logistic Regression", accuracy: 79 },
   { name: "Decision Tree", accuracy: 77 },
@@ -20,9 +18,16 @@ const algorithms = [
   { name: "KNN", accuracy: 75 },
 ];
 
+// 번호 붙은 섹션 제목 공통 모양 (scroll-mt: 목차로 이동할 때 제목이 화면 맨 위에 붙지 않게)
+const sectionClass = "flex scroll-mt-8 flex-col gap-4 border-t pt-6";
+
 export default function TitanicPage() {
   return (
-    <main className="flex flex-1 flex-col gap-6">
+    <main className="flex flex-1 flex-col gap-4">
+      <div className="flex justify-end">
+        <TocButton />
+      </div>
+
       <Image
         src={titanicHero}
         alt="밤바다에서 기울어지며 가라앉는 타이타닉호"
@@ -32,40 +37,38 @@ export default function TitanicPage() {
         className="mx-auto w-full max-w-[450px] rounded-lg border"
       />
 
-      {/* 프로젝트 소개 */}
-      <header className="flex items-start justify-between gap-4 border-b pb-4">
-        <div className="flex items-center gap-3">
-          <Image src="/ship.svg" alt="" width={32} height={32} className="size-8 dark:invert" />
-          <div>
-            <h2 className="text-xl font-bold">타이타닉 생존자 예측</h2>
-            <p className="text-sm text-muted-foreground">Titanic · Machine Learning Project</p>
+      {/* 프로젝트 전체를 감싸는 카드 */}
+      <div className="flex flex-col gap-6 rounded-xl border bg-card p-6">
+        {/* 프로젝트 소개 */}
+        <header className="flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Image src="/ship.svg" alt="" width={40} height={40} className="size-10 dark:invert" />
+            <div>
+              <h2 className="text-xl font-bold">타이타닉 생존자 예측</h2>
+              <p className="text-sm text-muted-foreground">Titanic · Machine Learning Project</p>
+            </div>
           </div>
-        </div>
-        <Badge variant="outline">실습 프로젝트 01</Badge>
-      </header>
+          <Badge variant="secondary">실습 프로젝트 01</Badge>
+        </header>
 
-      {/* 진행 단계: 지금은 1단계(데이터 탐색) */}
-      <ol className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-        {steps.map((step, index) => (
-          <li
-            key={step}
-            aria-current={index === 0 ? "step" : undefined}
-            className={cn(index === 0 ? "font-semibold" : "text-muted-foreground")}
-          >
-            {index + 1}. {step}
-          </li>
-        ))}
-      </ol>
+        {/* 01 데이터 탐색 */}
+        <section id="explore" className={sectionClass}>
+          <h3 className="text-lg font-bold">01 데이터 탐색</h3>
+          <SurvivalStats />
+        </section>
 
-      {/* 요약 숫자 */}
-      <SurvivalStats />
+        {/* 02 데이터 진단 및 전처리 (+ 03 전처리 결과는 FeatureTable 안에서 적용 결과와 함께 보여 줌) */}
+        <section id="preprocess" className={sectionClass}>
+          <h3 className="text-lg font-bold">02 데이터 진단 및 전처리</h3>
+          {/* 설명·척도 안내·표는 적용 후 접혀야 해서 FeatureTable(Client Component) 안에 있음 */}
+          <FeatureTable />
+        </section>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        {/* 알고리즘 성능 비교 */}
-        <section className="flex flex-col gap-4 rounded-lg border p-4">
+        {/* 04 모델 학습: 알고리즘 성능 비교 */}
+        <section id="train" className={sectionClass}>
           <div>
-            <h3 className="font-semibold">알고리즘 성능 비교</h3>
-            <p className="text-sm text-muted-foreground">정확도 · 예시 데이터</p>
+            <h3 className="text-lg font-bold">04 모델 학습</h3>
+            <p className="text-sm text-muted-foreground">알고리즘 성능 비교 · 정확도 · 예시 데이터</p>
           </div>
           <ul className="flex flex-col gap-4">
             {algorithms.map(({ name, accuracy }) => (
@@ -89,11 +92,11 @@ export default function TitanicPage() {
           </ul>
         </section>
 
-        {/* 나의 생존 가능성 예측 */}
-        <section className="flex flex-col gap-4 rounded-lg border p-4">
+        {/* 05 생존 예측 */}
+        <section id="predict" className={sectionClass}>
           <div>
-            <h3 className="font-semibold">나의 생존 가능성 예측</h3>
-            <p className="text-sm text-muted-foreground">내가 타이타닉에 탑승했다면?</p>
+            <h3 className="text-lg font-bold">05 생존 예측</h3>
+            <p className="text-sm text-muted-foreground">나의 생존 가능성 예측 · 내가 타이타닉에 탑승했다면?</p>
           </div>
           <SurvivalPredictor />
         </section>
