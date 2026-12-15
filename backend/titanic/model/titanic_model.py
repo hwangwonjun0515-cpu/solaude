@@ -1,86 +1,128 @@
-from pydantic import BaseModel
+from dataclasses import dataclass
+from typing import Mapping
+
+import pandas as pd
 
 
-class TitanicModel():
-    def __init__(self):
-        pass
+def _is_missing(value) -> bool:
+    """Detect scalar CSV and pandas missing values."""
+    if isinstance(value, str):
+        return not value.strip()
+    return bool(pd.isna(value))
 
 
-# GET /titanic 응답 계약: 프론트의 TitanicSummary 타입과 필드명이 같아야 한다
-class TitanicSummary(BaseModel):
-    count: int
-    test_count: int
-    survivor_count: int
-    survival_rate: float
+@dataclass
+class TitanicModel:
+    """One passenger and the encoding rules shared by all learning strategies."""
 
-
-# 처리 방법 셀렉트의 선택지 하나: value는 영어 코드, label은 화면에 보일 한글
-class TreatmentOption(BaseModel):
-    value: str
-    label: str
-
-
-# GET /titanic/features 응답 계약: 프론트의 TitanicFeature 타입과 필드명이 같아야 한다
-class TitanicFeature(BaseModel):
-    group: str                 # original(train.csv 원본 열) / derived(원본에서 만든 파생 피처)
-    is_target: bool            # 정답 컬럼(Survived)이면 True: 사용 여부를 바꿀 수 없음
-    name: str                  # API 필드명 (snake_case, PASSENGER_COLUMNS의 key와 같음)
-    column: str                # train.csv 원래 열 이름 (영어)
-    label: str                 # 한글 이름
-    data_type: str             # integer / float / categorical / text
-    scale: str                 # nominal / ordinal / ratio
-    variable_kind: str         # categorical(범주형) / numerical(수치형)
-    missing_count: int | None  # 파생 피처는 아직 계산하지 않아 None
-    missing_rate: float | None # %
-    outlier_count: int | None  # 수치형(비율 척도)만 IQR로 계산, 나머지는 None
-    lower_bound: float | None
-    upper_bound: float | None
-    is_used: bool              # 사용 여부 기본값
-    treatment_options: list[TreatmentOption]
-    default_treatment: str | None  # None이면 사람이 직접 골라야 함
-
-
-# POST /titanic/preprocess 요청: 사용하기로 체크한 원본 피처와 고른 처리 방법
-class FeatureSelection(BaseModel):
+    passenger_id: int
+    survived: int | None
+    pclass: int
     name: str
-    treatment: str
+    gender: str
+    age: float | str | None
+    sib_sp: int
+    parch: int
+    ticket: str
+    fare: float | str | None
+    cabin: str | None
+    embarked: str | None
 
+    @classmethod
+    def from_row(cls, row: Mapping) -> "TitanicModel":
+        """Convert a CSV row to a passenger. Test rows have no Survived."""
+        survived = row.get("Survived")
+        return cls(
+            passenger_id=int(row["PassengerId"]),
+            survived=None if _is_missing(survived) else int(survived),
+            pclass=int(row["Pclass"]),
+            name=row["Name"],
+            gender=row["Sex"],
+            age=row["Age"],
+            sib_sp=int(row["SibSp"]),
+            parch=int(row["Parch"]),
+            ticket=row["Ticket"],
+            fare=row["Fare"],
+            cabin=row["Cabin"],
+            embarked=row["Embarked"],
+        )
 
-class PreprocessRequest(BaseModel):
-    features: list[FeatureSelection]
+    def encode_gender(self) -> int:
+        """Nominal: male 1, female 2."""
+        return {"male": 1, "female": 2}[self.gender]
 
+    def encode_embarked(self) -> int:
+        """Nominal: missing values are assigned to S."""
+        if _is_missing(self.embarked):
+            return 1
+        return {"S": 1, "C": 2, "Q": 3}[self.embarked]
 
-# 결과 표의 열 하나: name은 영어 키(rows의 키와 같음), label은 화면에 보일 한글, source_column은 csv 스타일 영어 이름
-class ResultColumn(BaseModel):
-    name: str
-    label: str
-    source_column: str
+    def encode_title(self) -> int:
+        """Nominal: extract the title between comma and period."""
+        mapping = {
+            "Mr": 1,
+            "Miss": 2,
+            "Mlle": 2,
+            "Ms": 2,
+            "Mrs": 3,
+            "Mme": 3,
+            "Master": 4,
+            "Rev": 5,
+            "Dr": 6,
+            "Col": 6,
+            "Major": 6,
+            "Capt": 6,
+            "Sir": 7,
+            "Lady": 7,
+            "the Countess": 7,
+            "Countess": 7,
+            "Don": 7,
+            "Dona": 7,
+            "Jonkheer": 7,
+        }
 
+        if _is_missing(self.name) or "," not in self.name:
+            return 0
 
-# 결과 표의 행 하나: values는 열 키별 값, changed_columns는 원본 값과 달라진 열 키
-class ResultRow(BaseModel):
-    values: dict[str, str | int | float | None]
-    changed_columns: list[str]
+        _, remainder = self.name.split(",", 1)
+        title, separator, _ = remainder.partition(".")
+        return mapping.get(title.strip(), 0) if separator else 0
 
+    def encode_age(self) -> int:
+        """Ordinal age groups; unknown age is coded separately as 0."""
+        if _is_missing(self.age):
+            return 0
 
-# POST /titanic/preprocess 응답: 적용 전후 요약과 적용된 전체 행
-class PreprocessResult(BaseModel):
-    before_row_count: int          # 적용 전 행 수
-    row_count: int                 # 적용 후 행 수
-    dropped_row_count: int         # 결측 행 삭제로 빠진 행 수
-    selected_feature_count: int    # 사용한 원본 피처 수 (정답 컬럼 제외)
-    excluded_feature_count: int    # 제외한 원본 피처 수
-    missing_count: int             # 적용 후에도 남은 빈 값 수
-    filled_missing_count: int      # 처리 방법으로 채운 빈 값 수
-    changed_row_count: int         # 원본 값이 하나라도 바뀐 행 수
-    columns: list[ResultColumn]
-    rows: list[ResultRow]          # 적용 후 전체 행
+        age = float(self.age)
+        if age < 13:
+            return 1
+        if age < 19:
+            return 2
+        if age < 40:
+            return 3
+        if age < 60:
+            return 4
+        return 5
 
+    def encode_fare(self) -> int:
+        """Ordinal fare bands: high 1, middle 2, low 3."""
+        if _is_missing(self.fare):
+            return 3
 
-# GET /titanic/train 응답: train.csv 원본을 검색·페이지로 나눈 결과 (값은 csv 문자열 그대로, 빈 칸은 None)
-class TrainPage(BaseModel):
-    total_count: int               # 검색 조건에 맞는 전체 행 수
-    page: int                      # 1부터 시작
-    page_count: int
-    columns: list[ResultColumn]
-    rows: list[dict[str, str | None]]
+        fare = float(self.fare)
+        if fare > 26.0:
+            return 1
+        if fare > 8.6625:
+            return 2
+        return 3
+
+    def to_features(self) -> dict[str, int]:
+        """Return the six features expected by TitanicService."""
+        return {
+            "Pclass": self.pclass,
+            "Gender": self.encode_gender(),
+            "Title": self.encode_title(),
+            "AgeGroup": self.encode_age(),
+            "FareBand": self.encode_fare(),
+            "Embarked": self.encode_embarked(),
+        }
