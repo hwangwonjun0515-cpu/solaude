@@ -2,6 +2,7 @@ import Image from "next/image";
 
 import { Badge } from "@/components/ui/badge";
 import { FeatureTable } from "./_components/feature-table";
+import { ModelScores } from "./_components/model-scores";
 import { SurvivalPredictor } from "./_components/survival-predictor";
 import { SurvivalStats } from "./_components/survival-stats";
 import { TocButton } from "./_components/toc-button";
@@ -9,14 +10,6 @@ import titanicHero from "./titanic.webp";
 
 // 고정된 글과 그림은 서버에서 미리 그리는 Server Component
 // 백엔드 데이터(통계·피처 표)와 버튼·폼이 있는 부분만 브라우저에서 동작하는 Client Component
-
-// 04 모델 학습용 더미 데이터: 나중에 실제 모델 결과로 바꾼다
-const algorithms = [
-  { name: "Logistic Regression", accuracy: 79 },
-  { name: "Decision Tree", accuracy: 77 },
-  { name: "Random Forest", accuracy: 82 },
-  { name: "KNN", accuracy: 75 },
-];
 
 // 번호 붙은 섹션 제목 공통 모양 (scroll-mt: 목차로 이동할 때 제목이 화면 맨 위에 붙지 않게)
 const sectionClass = "flex scroll-mt-8 flex-col gap-4 border-t pt-6";
@@ -68,28 +61,9 @@ export default function TitanicPage() {
         <section id="train" className={sectionClass}>
           <div>
             <h3 className="text-lg font-bold">04 모델 학습</h3>
-            <p className="text-sm text-muted-foreground">알고리즘 성능 비교 · 정확도 · 예시 데이터</p>
+            <p className="text-sm text-muted-foreground">알고리즘 성능 비교 · 5-fold 교차검증 정확도 · 높은 순</p>
           </div>
-          <ul className="flex flex-col gap-4">
-            {algorithms.map(({ name, accuracy }) => (
-              <li key={name} className="flex flex-col gap-1.5">
-                <div className="flex justify-between text-sm">
-                  <span>{name}</span>
-                  <span className="font-medium">{accuracy}%</span>
-                </div>
-                <div
-                  role="meter"
-                  aria-label={`${name} 정확도`}
-                  aria-valuenow={accuracy}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  className="h-2 rounded-full bg-muted"
-                >
-                  <div className="h-full rounded-full bg-foreground/60" style={{ width: `${accuracy}%` }} />
-                </div>
-              </li>
-            ))}
-          </ul>
+          <ModelScores />
         </section>
 
         {/* 05 생존 예측 */}

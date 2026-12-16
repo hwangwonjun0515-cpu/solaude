@@ -5,7 +5,7 @@ import re
 import statistics
 from pathlib import Path
 
-from ..model.titanic_model import Passenger
+from ..model.titanic_model import TitanicModel
 
 logger = logging.getLogger(__name__)
 
@@ -224,8 +224,8 @@ class ExtractService:
         }
 
     def to_passenger(self, row):
-        # csv 한 줄(모두 문자열)을 Passenger 객체로: 빈 칸은 None
-        return Passenger(
+        # csv 한 줄(모두 문자열)을 TitanicModel 객체로: 빈 칸은 None
+        return TitanicModel(
             passenger_id=int(row["PassengerId"]),
             survived=int(row["Survived"]),
             pclass=int(row["Pclass"]),

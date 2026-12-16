@@ -7,7 +7,7 @@ class UploadRequest(BaseModel):
     data: str = Field(min_length=1)
 
 
-# 업로드한 csv·xls의 열 하나: 이름, 빈 칸 수와 비율(%)
+# 업로드한 csv·xls·xlsx의 열 하나: 이름, 빈 칸 수와 비율(%)
 class UploadColumn(BaseModel):
     name: str
     missing_count: int

@@ -1,4 +1,6 @@
-from pydantic import BaseModel
+from typing import Literal
+
+from pydantic import BaseModel, Field
 
 
 class TitanicModel():
@@ -84,3 +86,24 @@ class TrainPage(BaseModel):
     page_count: int
     columns: list[ResultColumn]
     rows: list[dict[str, str | None]]
+
+
+# GET /titanic/scores 응답: 알고리즘별 5-fold 교차검증 정확도 (점수 높은 순)
+class AlgorithmScore(BaseModel):
+    rank: int          # 1부터 시작하는 순위
+    name: str          # 알고리즘 이름 (전략의 name)
+    score: float       # 0~1 사이 평균 정확도, 소수 넷째 자리
+    accuracy: float    # score를 %로 바꾼 값, 소수 첫째 자리
+
+
+# POST /predict 요청: 화면에서 입력한 성별·나이·객실 등급 (값은 영어 코드와 숫자)
+class PredictRequest(BaseModel):
+    gender: Literal["male", "female"]
+    age: float = Field(ge=0, le=100)
+    pclass: Literal[1, 2, 3]
+
+
+# POST /predict 응답: 생존 여부와 예측에 쓴 알고리즘 이름
+class PredictResult(BaseModel):
+    survived: bool
+    algorithm: str

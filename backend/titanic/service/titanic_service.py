@@ -4,7 +4,7 @@ import csv
 import pandas as pd
 
 from ..model.titanic_model import TitanicModel
-from .extract_service import read_train, read_csv
+from .extract_service import ExtractService
 
 from ..strategy.learning_strategy import LearningStrategy
 from ..strategy.decision_tree_strategy import DecisionTreeStrategy
@@ -47,8 +47,8 @@ class TitanicService:
 
     def preprocess(self) -> None:
         """Load CSV files and encode each passenger."""
-        train_rows = read_train()
-        test_rows = read_csv("test.csv")
+        train_rows = ExtractService().extract_train_data()
+        test_rows = ExtractService().extract_test_data()
 
         train = pd.DataFrame(
             [self.encode_row(row) for row in train_rows],
@@ -89,6 +89,21 @@ class TitanicService:
             strategy.name: float(strategy.execute(self.train, self.label))
             for strategy in strategies
         }
+
+    def get_algorithm_scores(self) -> list[dict[str, int | str | float]]:
+        """GET /titanic/scores 응답: 등록된 전략 전부를 채점해 점수 높은 순으로 순위를 매긴다."""
+        self.preprocess()
+        scores = self.learning()
+        ranked = sorted(scores.items(), key=lambda item: item[1], reverse=True)
+        return [
+            {
+                "rank": rank,
+                "name": name,
+                "score": round(score, 4),
+                "accuracy": round(score * 100, 1),
+            }
+            for rank, (name, score) in enumerate(ranked, start=1)
+        ]
 
     def postprocessing(
         self, strategy: LearningStrategy | None = None

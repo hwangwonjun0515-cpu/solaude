@@ -22,7 +22,7 @@ type UploadSummary = {
 
 // 백엔드와 같은 제한 (백엔드에서도 다시 검사함)
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
-const ALLOWED_EXTENSIONS = [".csv", ".xls"];
+const ALLOWED_EXTENSIONS = [".csv", ".xls", ".xlsx"];
 
 // 화면 표시용 파일 크기
 function formatSize(bytes: number) {
@@ -39,7 +39,7 @@ function toBase64(file: File) {
   });
 }
 
-// csv·xls 업로드: 끌어다 놓거나 고르면 바로 백엔드로 보내고, 백엔드가 검사 후 backend/launcher/feature/data에 저장한 결과를 보여 줌
+// csv·xls·xlsx 업로드: 끌어다 놓거나 고르면 바로 백엔드로 보내고, 백엔드가 검사 후 backend/launcher/feature/data에 저장한 결과를 보여 줌
 export function FileUpload() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -48,13 +48,13 @@ export function FileUpload() {
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<UploadSummary | null>(null);
 
-  // 고른 파일 확인 후 바로 업로드: csv·xls가 아니거나 5MB를 넘으면 보내지 않고 알려 줌
+  // 고른 파일 확인 후 바로 업로드: csv·xls·xlsx가 아니거나 5MB를 넘으면 보내지 않고 알려 줌
   function pick(next: File | undefined) {
     setSummary(null);
     if (!next || uploading) return;
     if (!ALLOWED_EXTENSIONS.some((extension) => next.name.toLowerCase().endsWith(extension))) {
       setFile(null);
-      setError("csv 또는 xls 파일만 올릴 수 있습니다.");
+      setError("csv, xls, xlsx 파일만 올릴 수 있습니다.");
       return;
     }
     if (next.size > MAX_UPLOAD_BYTES) {
@@ -97,7 +97,7 @@ export function FileUpload() {
       <div
         role="button"
         tabIndex={0}
-        aria-label="csv 또는 xls 파일 고르기"
+        aria-label="csv, xls, xlsx 파일 고르기"
         onClick={() => inputRef.current?.click()}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {
@@ -118,12 +118,12 @@ export function FileUpload() {
       >
         <Upload className="size-10 text-muted-foreground" aria-hidden />
         <div>
-          <p className="font-semibold">csv·xls 파일을 여기로 끌어다 놓으세요</p>
+          <p className="font-semibold">csv·xls·xlsx 파일을 여기로 끌어다 놓으세요</p>
           <p className="text-sm text-muted-foreground">
-            또는 눌러서 파일 고르기 · 놓으면 바로 저장 · csv·xls · 최대 5MB · 위쪽 줄은 열 이름
+            또는 눌러서 파일 고르기 · 놓으면 바로 저장 · csv·xls·xlsx · 최대 5MB · 위쪽 줄은 열 이름
           </p>
         </div>
-        <input ref={inputRef} type="file" accept=".csv,text/csv,.xls,application/vnd.ms-excel" className="hidden" onChange={onChange} />
+        <input ref={inputRef} type="file" accept=".csv,text/csv,.xls,application/vnd.ms-excel,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="hidden" onChange={onChange} />
       </div>
 
       {/* 올린 파일과 상태: 업로드 중 → 저장 완료(저장된 이름) */}
