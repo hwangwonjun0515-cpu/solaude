@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { use, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -9,7 +9,13 @@ import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/stores/auth-store";
 
 // 로그인 화면: 이미 로그인했으면 /admin으로 보냄 (관리자 권한 검사는 나중에 서버에서)
-export default function LoginPage() {
+export default function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  // 구글 로그인에 실패하면 백엔드가 /login?error=google 로 돌려보낸다
+  const { error } = use(searchParams);
   const email = useAuthStore((state) => state.email);
   const setEmail = useAuthStore((state) => state.setEmail);
   const router = useRouter();
@@ -24,7 +30,10 @@ export default function LoginPage() {
         <Button asChild variant="link" className="self-start px-0">
           <Link href="/">← 메인으로</Link>
         </Button>
-        <LoginForm onLogin={setEmail} />
+        <LoginForm
+          onLogin={setEmail}
+          initialError={error === "google" ? "Google 로그인에 실패했습니다. 다시 시도해 주세요." : ""}
+        />
       </div>
     </main>
   );

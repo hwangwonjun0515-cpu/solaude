@@ -1,20 +1,26 @@
 import base64
 import binascii
+import hashlib
 import mimetypes
 import os
 import re
+import secrets
 import smtplib
 import time
 from email.message import EmailMessage
 from pathlib import Path
+from urllib.parse import urlencode
 
 import httpx
 from dotenv import load_dotenv
 from fastapi import Cookie, Depends, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
 from feature.controller.feature_controller import router as feature_router
+from seoul.controller.cctv_controller import router as cctv_router
+from seoul.controller.crime_controller import router as crime_router
 from titanic.controller.titianic_controller import router as titanic_router
 
 load_dotenv(Path(__file__).with_name(".env"))
@@ -22,6 +28,7 @@ load_dotenv(Path(__file__).with_name(".env"))
 app = FastAPI()
 FRONTEND_ORIGINS = ["http://127.0.0.1:3000", "http://localhost:3000", "https://solaude.com", "https://www.solaude.com"]
 COOKIE = "naebiseo_access"
+PKCE_COOKIE = "naebiseo_pkce"  # 구글 로그인 중에만 잠깐 쓰는 일회용 확인 값
 app.add_middleware(
     CORSMiddleware,
     allow_origins=FRONTEND_ORIGINS,
@@ -31,6 +38,8 @@ app.add_middleware(
 )
 app.include_router(titanic_router)
 app.include_router(feature_router)
+app.include_router(cctv_router)
+app.include_router(crime_router)
 
 CAPITALS = {
     "한국": "서울",
@@ -168,6 +177,71 @@ async def login(data: Credentials, response: Response):
         max_age=session["expires_in"],
     )
     return {"email": session["user"]["email"]}
+
+
+def frontend_origin(request: Request) -> str:
+    # 브라우저는 프론트의 /api/... 를 거쳐 들어오므로, Next가 붙여 준 원래 주소로 되돌려 보낸다
+    host = request.headers.get("x-forwarded-host", "").split(",")[0].strip()
+    proto = request.headers.get("x-forwarded-proto", "http").split(",")[0].strip()
+    origin = f"{proto}://{host}"
+    if origin not in FRONTEND_ORIGINS:
+        raise HTTPException(400, "프론트엔드 주소를 통해 접속하세요.")
+    return origin
+
+
+# 구글 로그인 1단계: PKCE 확인 값을 쿠키에 두고 Supabase의 구글 로그인 화면으로 보낸다
+@app.get("/auth/google")
+def google_login(request: Request):
+    url = os.getenv("SUPABASE_URL")
+    if not url:
+        raise HTTPException(503, "백엔드의 Supabase 환경 변수를 확인하세요.")
+    origin = frontend_origin(request)
+
+    verifier = secrets.token_urlsafe(64)
+    challenge = base64.urlsafe_b64encode(
+        hashlib.sha256(verifier.encode()).digest()
+    ).rstrip(b"=").decode()
+    query = urlencode({
+        "provider": "google",
+        "redirect_to": f"{origin}/api/auth/google/callback",
+        "code_challenge": challenge,
+        "code_challenge_method": "s256",
+    })
+    response = RedirectResponse(f"{url.rstrip('/')}/auth/v1/authorize?{query}", 302)
+    response.set_cookie(PKCE_COOKIE, verifier, httponly=True, samesite="lax", max_age=600)
+    return response
+
+
+# 구글 로그인 2단계: Supabase가 돌려준 code를 세션으로 바꾸고, 이메일 로그인과 같은 쿠키를 심는다
+@app.get("/auth/google/callback")
+async def google_callback(
+    request: Request,
+    code: str | None = None,
+    naebiseo_pkce: str | None = Cookie(default=None),
+):
+    origin = frontend_origin(request)
+    response = RedirectResponse(f"{origin}/login?error=google", 302)
+    response.delete_cookie(PKCE_COOKIE, httponly=True, samesite="lax")
+    if not code or not naebiseo_pkce:
+        return response
+
+    try:
+        result = await auth_request(
+            "POST", "token?grant_type=pkce",
+            body={"auth_code": code, "code_verifier": naebiseo_pkce},
+        )
+    except HTTPException:
+        return response
+    if not result.is_success:
+        return response
+
+    session = result.json()
+    response.headers["location"] = f"{origin}/admin"
+    response.set_cookie(
+        COOKIE, session["access_token"], httponly=True, samesite="lax",
+        max_age=session["expires_in"],
+    )
+    return response
 
 
 @app.get("/me")

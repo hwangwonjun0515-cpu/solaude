@@ -22,10 +22,14 @@ import { Input } from "@/components/ui/input";
 
 export function LoginForm({
   onLogin,
+  initialError = "",
   className,
   ...props
-}: React.ComponentProps<"div"> & { onLogin: (email: string) => void }) {
-  const [error, setError] = useState("");
+}: React.ComponentProps<"div"> & {
+  onLogin: (email: string) => void;
+  initialError?: string;
+}) {
+  const [error, setError] = useState(initialError);
   const [pending, setPending] = useState(false);
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -95,9 +99,9 @@ export function LoginForm({
                 <Button type="submit" disabled={pending}>
                   {pending ? "로그인 중…" : "로그인"}
                 </Button>
-                {/* 아직 기능 없음: Supabase에서 Google 로그인을 켜야 동작 */}
-                <Button variant="outline" type="button">
-                  Google로 로그인
+                {/* 페이지 이동으로 백엔드 /auth/google에 들어가 구글 로그인 후 돌아온다 */}
+                <Button variant="outline" asChild>
+                  <a href="/api/auth/google">Google로 로그인</a>
                 </Button>
                 <FieldDescription className="text-center">
                   계정이 없으신가요? <a href="#">회원가입</a>
