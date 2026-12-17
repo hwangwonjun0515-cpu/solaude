@@ -18,6 +18,9 @@ next-env.d.ts
 build/
 *.log
 
+# 참고 자료 원본 (용량이 크고 저작권이 있는 책 PDF)
+vault/**/*.pdf
+
 # 에디터 / OS
 .vscode/
 .idea/

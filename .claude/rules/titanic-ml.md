@@ -102,7 +102,8 @@ python -m pytest titanic/test_titanic.py -v
 - 확인 항목: train 891×6, test 418×6, 정답 0/1, NaN 없음 / 전략 미선택 시 6개 채점, 선택 시 그것만 / 모든 점수 0.62 초과 ~ 1.0 이하 / 예측 418개, 값 0/1 / 순서 위반 시 `RuntimeError`
 
 ## 8. 의존성
-- `scikit-learn`, `pandas`, `xgboost`, `pytest` (`backend/requirements.txt`)
+- `scikit-learn`, `pandas`, `xgboost-cpu`, `pytest` (`backend/requirements.txt`)
+  - `xgboost` 대신 CPU 전용 `xgboost-cpu`를 쓴다. 리눅스에서 `xgboost`는 GPU 라이브러리(`nvidia-nccl`)를 함께 설치해 Vercel 함수 크기 제한(500MB)을 넘기 때문이다. import는 `xgboost` 그대로다.
 - 설치: `conda activate venv` 후 `python -m pip install ...`
 
 ## 9. MASTER 규칙 대비 아직 없는 것
