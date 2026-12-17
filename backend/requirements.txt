@@ -9,3 +9,4 @@ xlrd
 pytest
 xgboost-cpu
 openpyxl
+folium
