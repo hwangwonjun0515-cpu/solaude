@@ -18,7 +18,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
-const CONTACT_EMAIL = "hwangwonjun0515@gmail.com";
+const CONTACT_EMAIL = "solaude@solaude.com";
 const MAX_FILES = 3;
 const MAX_FILE_MB = 5;
 const DOCUMENT_TYPES = ".pdf,.txt,.doc,.docx,.hwp,.hwpx";

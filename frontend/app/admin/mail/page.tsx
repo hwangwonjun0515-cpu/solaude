@@ -1,0 +1,61 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { ArrowLeft, Inbox, Mail, PenLine } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+
+import { Button } from "@/components/ui/button";
+import { useAuthStore } from "@/stores/auth-store";
+import { MailCompose } from "./_components/mail-compose";
+import { MailList } from "./_components/mail-list";
+
+type View = "list" | "write";
+
+// 메일 관리 화면: 사무실의 "메일 관리자" 카드를 누르면 오는 곳. 기본은 [메일 목록], [메일 쓰기]를 누르면 아래가 쓰기 화면으로 바뀐다
+export default function AdminMailPage() {
+  const email = useAuthStore((state) => state.email);
+  const router = useRouter();
+  const [view, setView] = useState<View>("list");
+  useEffect(() => {
+    if (!email) router.replace("/login");
+  }, [email, router]);
+
+  if (!email) return null;
+
+  const tabs = [
+    { value: "list", label: "메일 목록", icon: Inbox },
+    { value: "write", label: "메일 쓰기", icon: PenLine },
+  ] as const;
+
+  return (
+    <div className="flex flex-1 flex-col gap-6 rounded-lg border bg-background p-6 md:p-8">
+      <header className="flex flex-wrap items-center gap-3">
+        <h1 className="mr-2 flex items-center gap-2 text-xl font-semibold">
+          <Mail className="size-5" aria-hidden />
+          메일 관리
+        </h1>
+        {tabs.map(({ value, label, icon: Icon }) => (
+          <Button
+            key={value}
+            variant={view === value ? "default" : "outline"}
+            size="sm"
+            aria-pressed={view === value}
+            onClick={() => setView(value)}
+          >
+            <Icon aria-hidden />
+            {label}
+          </Button>
+        ))}
+        <Button variant="ghost" size="sm" className="ml-auto" asChild>
+          <Link href="/admin">
+            <ArrowLeft aria-hidden />
+            사무실로 돌아가기
+          </Link>
+        </Button>
+      </header>
+
+      {view === "list" ? <MailList /> : <MailCompose />}
+    </div>
+  );
+}

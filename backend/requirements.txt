@@ -10,3 +10,4 @@ pytest
 xgboost-cpu
 openpyxl
 folium
+resend

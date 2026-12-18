@@ -19,8 +19,11 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
 from feature.controller.feature_controller import router as feature_router
+from mail.controller.mail_controller import router as mail_router
 from seoul.controller.cctv_controller import router as cctv_router
 from seoul.controller.crime_controller import router as crime_router
+from seoul.controller.map_controller import router as seoul_map_router
+from seoul.controller.seoul_controller import router as seoul_router
 from titanic.controller.titianic_controller import router as titanic_router
 
 load_dotenv(Path(__file__).with_name(".env"))
@@ -40,6 +43,8 @@ app.include_router(titanic_router)
 app.include_router(feature_router)
 app.include_router(cctv_router)
 app.include_router(crime_router)
+app.include_router(seoul_map_router)
+app.include_router(seoul_router)
 
 CAPITALS = {
     "한국": "서울",
@@ -247,6 +252,19 @@ async def google_callback(
 @app.get("/me")
 async def me(user=Depends(current_user)):
     return {"email": user["email"]}
+
+
+# 관리자 메일함은 운영자 계정만: ADMIN_EMAILS(쉼표 구분)가 없으면 SMTP_USER를 관리자로 본다
+async def require_admin(request: Request, user=Depends(current_user)):
+    if request.method != "GET":
+        require_frontend(request)
+    admins = os.getenv("ADMIN_EMAILS") or os.getenv("SMTP_USER") or ""
+    if user.get("email", "").lower() not in {email.strip().lower() for email in admins.split(",") if email.strip()}:
+        raise HTTPException(403, "관리자만 사용할 수 있습니다.")
+    return user
+
+
+app.include_router(mail_router, dependencies=[Depends(require_admin)])
 
 
 @app.post("/logout", dependencies=[Depends(require_frontend)])
