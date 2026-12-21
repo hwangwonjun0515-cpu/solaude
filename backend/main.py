@@ -13,9 +13,9 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from backend.facade.auth.controller.auth_controller import FRONTEND_ORIGINS, current_user, require_frontend
-from backend.facade.auth.controller.auth_controller import router as auth_router
-from backend.spokes.feature.controller.feature_controller import router as feature_router
+from backend.shared.auth.controller.auth_controller import FRONTEND_ORIGINS, current_user, require_frontend
+from backend.shared.auth.controller.auth_controller import router as auth_router
+from backend.spokes.launcher.feature.controller.feature_controller import router as feature_router
 from backend.spokes.mail.controller.mail_controller import router as mail_router
 from backend.spokes.seoul.adapter.inbound.api.v1.router.cctv_controller import router as cctv_router
 from backend.spokes.seoul.adapter.inbound.api.v1.router.crime_controller import router as crime_router
