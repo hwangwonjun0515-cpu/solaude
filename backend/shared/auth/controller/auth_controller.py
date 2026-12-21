@@ -1,0 +1,90 @@
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
+from fastapi.responses import RedirectResponse
+
+from backend.facade.auth.model.auth_model import AuthModel
+from backend.facade.auth.service.auth_service import AuthService
+
+FRONTEND_ORIGINS = ["http://127.0.0.1:3000", "http://localhost:3000", "https://solaude.com", "https://www.solaude.com"]
+COOKIE = "naebiseo_access"
+PKCE_COOKIE = "naebiseo_pkce"  # 구글 로그인 중에만 잠깐 쓰는 일회용 확인 값
+
+router = APIRouter()
+auth_service = AuthService()
+
+
+def require_frontend(request: Request):
+    if request.headers.get("origin") not in FRONTEND_ORIGINS:
+        raise HTTPException(403, "허용되지 않은 요청입니다.")
+
+
+async def current_user(naebiseo_access: str | None = Cookie(default=None)):
+    if not naebiseo_access:
+        raise HTTPException(401, "로그인해 주세요.")
+    return await auth_service.current_user(naebiseo_access)
+
+
+def frontend_origin(request: Request) -> str:
+    # 브라우저는 프론트의 /api/... 를 거쳐 들어오므로, Next가 붙여 준 원래 주소로 되돌려 보낸다
+    host = request.headers.get("x-forwarded-host", "").split(",")[0].strip()
+    proto = request.headers.get("x-forwarded-proto", "http").split(",")[0].strip()
+    origin = f"{proto}://{host}"
+    if origin not in FRONTEND_ORIGINS:
+        raise HTTPException(400, "프론트엔드 주소를 통해 접속하세요.")
+    return origin
+
+
+def set_session_cookie(response: Response, session: dict):
+    response.set_cookie(
+        COOKIE, session["access_token"], httponly=True, samesite="lax",
+        max_age=session["expires_in"],
+    )
+
+
+@router.post("/login", dependencies=[Depends(require_frontend)])
+async def login(data: AuthModel, response: Response):
+    session = await auth_service.login(data)
+    set_session_cookie(response, session)
+    return {"email": session["email"]}
+
+
+# 구글 로그인 1단계: PKCE 확인 값을 쿠키에 두고 Supabase의 구글 로그인 화면으로 보낸다
+@router.get("/auth/google")
+def google_login(request: Request):
+    authorize_url, verifier = auth_service.google_authorize(frontend_origin(request))
+    response = RedirectResponse(authorize_url, 302)
+    response.set_cookie(PKCE_COOKIE, verifier, httponly=True, samesite="lax", max_age=600)
+    return response
+
+
+# 구글 로그인 2단계: Supabase가 돌려준 code를 세션으로 바꾸고, 이메일 로그인과 같은 쿠키를 심는다
+@router.get("/auth/google/callback")
+async def google_callback(
+    request: Request,
+    code: str | None = None,
+    naebiseo_pkce: str | None = Cookie(default=None),
+):
+    origin = frontend_origin(request)
+    response = RedirectResponse(f"{origin}/login?error=google", 302)
+    response.delete_cookie(PKCE_COOKIE, httponly=True, samesite="lax")
+    if not code or not naebiseo_pkce:
+        return response
+
+    session = await auth_service.google_session(code, naebiseo_pkce)
+    if session is None:
+        return response
+    response.headers["location"] = f"{origin}/admin"
+    set_session_cookie(response, session)
+    return response
+
+
+@router.get("/me")
+async def me(user=Depends(current_user)):
+    return {"email": user["email"]}
+
+
+@router.post("/logout", dependencies=[Depends(require_frontend)])
+async def logout(response: Response, naebiseo_access: str | None = Cookie(default=None)):
+    if naebiseo_access:
+        await auth_service.logout(naebiseo_access)
+    response.delete_cookie(COOKIE, httponly=True, samesite="lax")
+    return {"ok": True}

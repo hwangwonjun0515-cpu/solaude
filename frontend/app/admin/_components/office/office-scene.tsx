@@ -684,7 +684,7 @@ function lampColorOf(status: Agent["status"]) {
   return status === "working" ? "#38bdf8" : status === "online" ? "#4ade80" : "#facc15";
 }
 
-// 홀로그램 이름표: 누르면 상세 정보 (메일 관리자는 메일 관리 페이지로)
+// 홀로그램 이름표: 누르면 상세 정보 (href가 있는 에이전트는 그 관리 페이지로)
 function AgentLabel({ agent, selected, onSelect }: { agent: Agent; selected: boolean; onSelect: (agent: Agent) => void }) {
   const Icon = agent.icon;
   const lampColor = lampColorOf(agent.status);
@@ -692,7 +692,7 @@ function AgentLabel({ agent, selected, onSelect }: { agent: Agent; selected: boo
     <button
       type="button"
       onClick={() => onSelect(agent)}
-      aria-label={agent.href ? `${agent.name}: 메일 관리 페이지로 이동` : `${agent.name} 상세 정보 보기`}
+      aria-label={agent.href ? `${agent.name}: 관리 페이지로 이동` : `${agent.name} 상세 정보 보기`}
       className={cn(
         // 폭을 글자에 맞춰(w-max) 어떤 이름·작업도 잘리지 않게 한다
         "flex w-max flex-col gap-2 rounded-xl border bg-gradient-to-br from-sky-500/25 via-slate-900/80 to-slate-950/85 px-3.5 py-2.5 text-left whitespace-nowrap text-slate-100 shadow-[0_0_24px_rgba(56,189,248,0.35)] backdrop-blur-md transition hover:brightness-125 focus-visible:outline-2 focus-visible:outline-cyan-300",

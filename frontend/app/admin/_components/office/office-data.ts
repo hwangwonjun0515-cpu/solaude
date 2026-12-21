@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { CalendarCheck, ChartColumn, CodeXml, Mail, Search, ShieldCheck } from "lucide-react";
+import { CalendarCheck, ChartColumn, CodeXml, Mail, ScrollText, ShieldCheck } from "lucide-react";
 
 // 멀티 에이전트 사무실의 데이터 계약.
 // 지금은 백엔드가 없어서 아래 MOCK 값을 쓴다. 나중에 FastAPI의 에이전트 API가 생기면
@@ -42,16 +42,17 @@ export type LogEntry = {
 
 export const MOCK_AGENTS: Agent[] = [
   {
-    id: "research",
-    name: "Research Agent",
-    role: "자료 조사",
-    task: "Gathering insights",
+    id: "saju",
+    name: "saju",
+    role: "사주 관리",
+    task: "사주 페이지 관리 · 클릭해서 이동",
     status: "working",
     progress: 100,
     color: "#a78bfa",
-    icon: Search,
+    icon: ScrollText,
     screen: "radar",
-    description: "웹·문서에서 자료를 모아 요약합니다.",
+    href: "/admin/saju",
+    description: "사주풀이 페이지를 관리합니다.",
   },
   {
     id: "coding",
@@ -117,7 +118,7 @@ export const MOCK_AGENTS: Agent[] = [
 ];
 
 export const MOCK_TASKS: Task[] = [
-  { id: 1, title: "시장 조사 자료 요약", agentId: "research", status: "done", progress: 100 },
+  { id: 1, title: "사주풀이 페이지 점검", agentId: "saju", status: "done", progress: 100 },
   { id: 2, title: "관리자 화면 기능 구현", agentId: "coding", status: "running", progress: 64 },
   { id: 3, title: "다음 주 일정 정리 (3건)", agentId: "planning", status: "running", progress: 40 },
   { id: 4, title: "CCTV 배분 결과 분석", agentId: "analysis", status: "done", progress: 100 },
@@ -135,7 +136,7 @@ export const MOCK_LOGS: LogEntry[] = [
 // 실시간 로그 흉내용 문장 (MOCK)
 export const MOCK_EVENTS: { agentId: string; message: string }[] = [
   { agentId: "security", message: "Login check passed" },
-  { agentId: "research", message: "3 new sources indexed" },
+  { agentId: "saju", message: "Saju page checked" },
   { agentId: "coding", message: "Build finished without errors" },
   { agentId: "analysis", message: "Chart data refreshed" },
   { agentId: "planning", message: "Task priority re-ordered" },
