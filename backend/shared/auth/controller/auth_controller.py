@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 
-from backend.facade.auth.model.auth_model import AuthModel
-from backend.facade.auth.service.auth_service import AuthService
+from backend.shared.auth.model.auth_model import AuthModel
+from backend.shared.auth.service.auth_service import AuthService
 
 FRONTEND_ORIGINS = ["http://127.0.0.1:3000", "http://localhost:3000", "https://solaude.com", "https://www.solaude.com"]
 COOKIE = "naebiseo_access"

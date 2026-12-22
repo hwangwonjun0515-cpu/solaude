@@ -1,6 +1,6 @@
 # 타이타닉 생존 예측 ML 규칙
 
-`backend/titanic/`에만 적용하는 프로젝트별 규칙이다.
+`backend/spokes/workspace/titanic/`에만 적용하는 프로젝트별 규칙이다. (헥사고날 + 클린 + DDD 구조, `/solaude-refactoring` 2026-12-22 적용)
 공통 원칙은 `machine-learning.md`(MASTER ML RULES)를 따르고, 이 문서는 그 원칙을 타이타닉에서 어떻게 구현했는지 정한다.
 우선순위: `CLAUDE.md` > `machine-learning.md` > 이 문서
 
@@ -8,7 +8,7 @@
 
 ## 1. 문제 정의
 - 문제 유형: 이진 분류 (`Survived`: 0 사망, 1 생존)
-- 데이터: `titanic/data/train.csv` 891명(정답 있음), `test.csv` 418명(정답 없음, 최종 예측 대상)
+- 데이터: `backend/spokes/workspace/titanic/data/train.csv` 891명(정답 있음), `test.csv` 418명(정답 없음, 최종 예측 대상)
 - 평가 지표: 정확도(accuracy)
 - 기준선: **0.62** (전원을 "사망"으로 찍었을 때의 정확도)
 
@@ -16,14 +16,16 @@
 
 | MASTER 영역 | 타이타닉 구현 |
 |---|---|
-| Extract | `service/extract_service.py`의 `ExtractService.extract_train_data()` / `extract_test_data()` |
-| Preprocessing + Feature Engineering | `model/titanic_model.py`의 `TitanicModel` (`from_row` → `to_features`) |
-| Strategy | `strategy/*_strategy.py` (`LearningStrategy` 상속) |
-| Learning + Evaluation | `TitanicService.learning()` (교차검증 채점) |
-| Final Training + Inference + Postprocessing | `TitanicService.postprocessing()` |
-| Submission | `TitanicService.submit()` |
+| Data Access | `adapter/outbound/repository/csv_titanic_repository.py`의 `CsvTitanicRepository` (`TitanicRepositoryPort` 구현: csv 읽기, 제출 파일 쓰기) |
+| Extract | `use_cases/interactors/extract_interactor.py`의 `ExtractInteractor.extract_train_data()` / `extract_test_data()` (저장소에서 받아 개수 기록) |
+| Preprocessing + Feature Engineering | `domain/entities/titanic_entity.py`의 `TitanicEntity` (`from_row` → `to_features`) |
+| Strategy | `domain/strategies/*_strategy.py` (`LearningStrategy` 상속) |
+| Learning + Evaluation | `TitanicInteractor.learning()` (교차검증 채점) |
+| Final Training + Inference + Postprocessing | `TitanicInteractor.postprocessing()` |
+| Submission | `TitanicInteractor.submit()` (csv 쓰기는 저장소의 `save_submission()`) |
 
 - 규모가 작아 Learning과 Evaluation, Final Training과 Inference를 한 메서드로 합쳤다. (MASTER 1.2 SHOULD)
+- MUST: interactor는 파일을 직접 열지 않는다. 저장소를 생성자로 받는다: `TitanicInteractor(CsvTitanicRepository())`. 라우터·테스트·`submit_titanic.py`가 저장소를 만들어 넣는다. (MASTER 1.2 "데이터 접근과 학습 분리")
 - MUST: 클래스·함수 이름을 바꾸면 그 이름을 쓰는 모든 import를 같이 고친다.
   (2026-12-16: `Passenger` → `TitanicModel`, `read_train` → `extract_train_data` 변경 후 옛 이름이 남아 서버와 학습이 모두 실패했다.)
 
@@ -40,7 +42,7 @@ preprocess() → modeling(전략) → learning() → postprocessing() → submit
   - 예측 전에 `submit()`
 - `preprocess()`나 `modeling()`을 다시 부르면 `estimator`, `predictions`를 비운다.
 
-## 4. 피처와 인코딩 (`TitanicModel.to_features`)
+## 4. 피처와 인코딩 (`TitanicEntity.to_features`)
 
 학습 피처 6개: `Pclass, Gender, Title, AgeGroup, FareBand, Embarked`
 
@@ -72,7 +74,7 @@ preprocess() → modeling(전략) → learning() → postprocessing() → submit
           return XxxClassifier(random_state=42)
   ```
 - 등록된 전략 6개: DecisionTree, RandomForest, LogisticRegression, NaiveBayes, SVM, XGBoost
-- `KNNStrategy`는 파일만 있고 서비스 목록에는 없다.
+- `KnnStrategy`는 파일만 있고 서비스 목록에는 없다.
 
 ## 6. 채점 (MASTER 4.3, 5 대응)
 
@@ -93,9 +95,9 @@ preprocess() → modeling(전략) → learning() → postprocessing() → submit
 ## 7. 테스트
 
 ```powershell
-cd backend
+cd C:\Users\hi\Documents\Solaude   # 저장소 폴더 (backend.spokes... 경로로 import하므로)
 conda activate venv
-python -m pytest titanic/test_titanic.py -v
+python -m pytest backend/spokes/workspace/titanic/tests/test_titanic.py -v
 ```
 
 - 범위: 전처리 → 모델 선택 → 학습(채점) → 후처리(예측). 제출은 범위 밖이다.
