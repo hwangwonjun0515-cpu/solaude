@@ -59,14 +59,17 @@ class AuthService:
             raise HTTPException(401, "다시 로그인해 주세요.")
         return result.json()
 
-    # 관리자 여부: public.users의 is_admin을 로그인한 사람의 토큰으로 읽는다
-    # RLS 정책(users_select_own_row_by_email)이 자기 이메일과 같은 행만 보여 주므로 조건 없이 조회해도 자기 행만 온다
-    # 테이블에 없는 계정은 빈 목록 → 관리자 아님
-    async def is_admin(self, token: str) -> bool:
-        result = await self.request("GET", "users?select=is_admin", token=token, base="rest/v1")
+    # 권한: public.users에서 로그인한 사람의 is_admin(관리자 화면)·is_owner(메일함)를 본인 토큰으로 읽는다
+    # 관리자는 RLS 정책상 회원 전체 행을 받으므로, 반드시 로그인한 이메일과 같은 행만 골라 판단한다
+    # 테이블에 없는 계정은 둘 다 False. 주인은 관리자 화면을 거쳐 메일함에 가므로 관리자에도 포함한다
+    async def roles(self, email: str | None, token: str) -> dict[str, bool]:
+        result = await self.request("GET", "users?select=email,is_admin,is_owner", token=token, base="rest/v1")
         if not result.is_success:
             raise HTTPException(502, "관리자 정보를 확인하지 못했습니다.")
-        return any(row.get("is_admin") is True for row in result.json())
+        login_email = (email or "").strip().lower()
+        rows = [row for row in result.json() if login_email and (row.get("email") or "").strip().lower() == login_email]
+        is_owner = any(row.get("is_owner") is True for row in rows)
+        return {"is_admin": is_owner or any(row.get("is_admin") is True for row in rows), "is_owner": is_owner}
 
     # 구글 로그인 1단계: Supabase 구글 로그인 주소와 PKCE 확인 값(verifier)을 만든다
     def google_authorize(self, origin: str) -> tuple[str, str]:

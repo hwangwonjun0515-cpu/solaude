@@ -1,5 +1,3 @@
-import os
-
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 
@@ -25,24 +23,14 @@ async def current_user(naebiseo_access: str | None = Cookie(default=None)):
     return await auth_service.current_user(naebiseo_access)
 
 
-def email_set(name: str) -> set[str]:
-    # 환경 변수의 이메일 목록: 쉼표로 여러 명, 앞뒤 공백과 대소문자는 무시
-    return {email.strip().lower() for email in os.getenv(name, "").split(",") if email.strip()}
-
-
-def is_owner(email: str | None) -> bool:
-    # 주인: 메일함(/admin/mail)까지 쓰는 계정. OWNER_EMAILS가 비어 있으면 SMTP_USER(메일 계정 본인)만 주인
-    owners = email_set("OWNER_EMAILS") or email_set("SMTP_USER")
-    return bool(email) and email.strip().lower() in owners
-
-
-async def is_admin(email: str | None, token: str) -> bool:
-    # 관리자: 관리자 화면에 들어오는 팀원. Supabase public.users의 is_admin이 true인 사람 (팀이 바뀌면 DB만 고친다)
-    # 주인은 메일 화면에 가려면 관리자 화면을 거쳐야 하므로 DB와 상관없이 항상 관리자에도 포함한다
-    # 이메일 로그인·구글 로그인 모두 Supabase 토큰의 이메일로 자기 행을 찾는다
-    if is_owner(email):
-        return True
-    return await auth_service.is_admin(token)
+# 메일함(/admin/mail) 전용: Supabase users.is_owner가 true인 계정만 통과한다
+async def require_owner(request: Request, naebiseo_access: str | None = Cookie(default=None)):
+    if request.method != "GET":
+        require_frontend(request)
+    user = await current_user(naebiseo_access)
+    if not (await auth_service.roles(user.get("email"), naebiseo_access))["is_owner"]:
+        raise HTTPException(403, "메일함은 주인 계정만 사용할 수 있습니다.")
+    return user
 
 
 def frontend_origin(request: Request) -> str:
@@ -110,7 +98,7 @@ async def google_callback(
 @router.get("/me", response_model=MeResponse)
 async def me(naebiseo_access: str | None = Cookie(default=None)):
     # 비로그인(쿠키 없음·만료)은 오류가 아니라 정상 상태라 401 대신 200 {"email": null}로 알린다
-    # is_admin·is_owner는 화면 표시용이다. 메일 API는 main.py의 require_owner가 서버에서 따로 막는다
+    # is_admin·is_owner는 화면 표시용이다. 메일 API는 require_owner가 서버에서 따로 막는다
     if not naebiseo_access:
         return MeResponse(email=None, is_admin=False, is_owner=False)
     try:
@@ -120,7 +108,7 @@ async def me(naebiseo_access: str | None = Cookie(default=None)):
             raise
         return MeResponse(email=None, is_admin=False, is_owner=False)
     email = user["email"]
-    return MeResponse(email=email, is_admin=await is_admin(email, naebiseo_access), is_owner=is_owner(email))
+    return MeResponse(email=email, **await auth_service.roles(email, naebiseo_access))
 
 
 @router.post("/logout", dependencies=[Depends(require_frontend)])
