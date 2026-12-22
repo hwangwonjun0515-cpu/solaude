@@ -113,6 +113,13 @@ def module_file(root: Path, parts: list[str]) -> Path | None:
     return None
 
 
+def from_backend(root: Path, parts: list[str]) -> list[str]:
+    """Absolute imports are written from backend/ (the Vercel deploy root): spokes.x lives at backend/spokes/x."""
+    if parts and parts[0] != "backend" and module_file(root / "backend", parts[:1]) is not None:
+        return ["backend", *parts]
+    return parts
+
+
 def top_level_names(path: Path) -> set[str] | None:
     """Names a module defines at top level; None when it re-exports with * (cannot tell)."""
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
@@ -268,7 +275,9 @@ def audit(root: Path, target: Path, layout: tuple[str, ...], optional: tuple[str
                 # A hint may run from the repo root (backend.x...) or from backend/ (x...): either must resolve.
                 # Installed tools (python -m uvicorn, pytest, pip) are not project modules: skip them.
                 installed = module and importlib.util.find_spec(module.split(".")[0]) is not None and not (root / module.split(".")[0]).exists()
-                if module and not installed and not any(module_file(base, module.split(".")) for base in (root, root / "backend")):
+                if module and module.startswith("backend."):
+                    report.problem("실행 안내 경로 깨짐", f"{rel(path)}:{lineno} python -m {module} → backend 폴더에서 실행하도록 backend. 접두어를 뺀다")
+                elif module and not installed and not any(module_file(base, module.split(".")) for base in (root, root / "backend")):
                     report.problem("실행 안내 경로 깨짐", f"{rel(path)}:{lineno} python -m {module} → 새 모듈 경로로 고친다")
                 if script and not (root / script).exists():
                     report.problem("실행 안내 경로 깨짐", f"{rel(path)}:{lineno} python {script} → 새 파일 경로로 고친다")
@@ -282,7 +291,7 @@ def audit(root: Path, target: Path, layout: tuple[str, ...], optional: tuple[str
         package = module_parts(root, path)[:-1]
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
-                imports = [(alias.name.split("."), []) for alias in node.names]
+                imports = [(alias.name.split("."), [], True) for alias in node.names]
             elif isinstance(node, ast.ImportFrom):
                 if node.level:
                     if node.level - 1 >= len(package):
@@ -292,12 +301,18 @@ def audit(root: Path, target: Path, layout: tuple[str, ...], optional: tuple[str
                     parts = base + (node.module.split(".") if node.module else [])
                 else:
                     parts = (node.module or "").split(".")
-                imports = [(parts, [alias.name for alias in node.names])]
+                imports = [(parts, [alias.name for alias in node.names], not node.level)]
             else:
                 continue
-            for parts, names in imports:
+            for parts, names, absolute in imports:
                 if source_layer in ALLOWED_LAYERS and parts[0] in FRAMEWORKS:
                     report.problem("계층 규칙 위반", f"{rel(path)}:{node.lineno} {source_layer}가 프레임워크 {parts[0]} 사용")
+                if absolute and parts[0] == "backend":
+                    # Vercel deploys backend/ as the root, so a backend package does not exist there.
+                    report.problem("깨진 import", f"{rel(path)}:{node.lineno} {'.'.join(parts)} → backend. 접두어를 빼고 {'.'.join(parts[1:])}로 쓴다 (배포 루트가 backend 폴더)")
+                    continue
+                if absolute:
+                    parts = from_backend(root, parts)
                 if parts[0] != "backend":
                     continue
                 found_file = module_file(root, parts)
@@ -324,7 +339,7 @@ def audit(root: Path, target: Path, layout: tuple[str, ...], optional: tuple[str
             continue
         for node in ast.walk(tree):
             module = node.module if isinstance(node, ast.ImportFrom) and node.level == 0 else None
-            if module and module.split(".")[: len(feature)] == feature:
+            if module and from_backend(root, module.split("."))[: len(feature)] == feature:
                 report.warn("외부 참조 (옮기면 함께 고칠 곳)", f"{rel(path)}:{node.lineno} {module}")
     return report
 

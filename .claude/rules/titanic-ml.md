@@ -95,9 +95,9 @@ preprocess() → modeling(전략) → learning() → postprocessing() → submit
 ## 7. 테스트
 
 ```powershell
-cd C:\Users\hi\Documents\Solaude   # 저장소 폴더 (backend.spokes... 경로로 import하므로)
+cd C:\Users\hi\Documents\Solaude\backend   # backend 폴더 (배포와 같이 backend 폴더가 import 루트)
 conda activate venv
-python -m pytest backend/spokes/workspace/titanic/tests/test_titanic.py -v
+python -m pytest spokes/workspace/titanic/tests/test_titanic.py -v
 ```
 
 - 범위: 전처리 → 모델 선택 → 학습(채점) → 후처리(예측). 제출은 범위 밖이다.

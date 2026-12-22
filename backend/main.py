@@ -13,16 +13,16 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from backend.shared.auth.controller.auth_controller import FRONTEND_ORIGINS, current_user, require_frontend
-from backend.shared.auth.controller.auth_controller import router as auth_router
-from backend.spokes.launcher.feature.adapter.inbound.api.v1.router.feature_router import router as feature_router
-from backend.spokes.admin.mail.adapter.inbound.api.v1.router.mail_router import router as mail_router
-from backend.spokes.workspace.seoul.adapter.inbound.api.v1.router.cctv_router import router as cctv_router
-from backend.spokes.workspace.seoul.adapter.inbound.api.v1.router.crime_router import router as crime_router
-from backend.spokes.workspace.seoul.adapter.inbound.api.v1.router.map_router import router as seoul_map_router
-from backend.spokes.workspace.seoul.adapter.inbound.api.v1.router.population_router import router as population_router
-from backend.spokes.workspace.seoul.adapter.inbound.api.v1.router.seoul_router import router as seoul_router
-from backend.spokes.workspace.titanic.adapter.inbound.api.v1.router.titanic_router import router as titanic_router
+from shared.auth.controller.auth_controller import FRONTEND_ORIGINS, current_user, is_admin, require_frontend
+from shared.auth.controller.auth_controller import router as auth_router
+from spokes.launcher.feature.adapter.inbound.api.v1.router.feature_router import router as feature_router
+from spokes.admin.mail.adapter.inbound.api.v1.router.mail_router import router as mail_router
+from spokes.workspace.seoul.adapter.inbound.api.v1.router.cctv_router import router as cctv_router
+from spokes.workspace.seoul.adapter.inbound.api.v1.router.crime_router import router as crime_router
+from spokes.workspace.seoul.adapter.inbound.api.v1.router.map_router import router as seoul_map_router
+from spokes.workspace.seoul.adapter.inbound.api.v1.router.population_router import router as population_router
+from spokes.workspace.seoul.adapter.inbound.api.v1.router.seoul_router import router as seoul_router
+from spokes.workspace.titanic.adapter.inbound.api.v1.router.titanic_router import router as titanic_router
 
 load_dotenv(Path(__file__).with_name(".env"))
 
@@ -75,8 +75,7 @@ contact_log: dict[str, list[float]] = {}
 async def require_admin(request: Request, user=Depends(current_user)):
     if request.method != "GET":
         require_frontend(request)
-    admins = os.getenv("ADMIN_EMAILS") or os.getenv("SMTP_USER") or ""
-    if user.get("email", "").lower() not in {email.strip().lower() for email in admins.split(",") if email.strip()}:
+    if not is_admin(user.get("email")):
         raise HTTPException(403, "관리자만 사용할 수 있습니다.")
     return user
 

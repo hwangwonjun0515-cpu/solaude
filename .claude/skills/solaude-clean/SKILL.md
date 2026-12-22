@@ -57,7 +57,8 @@ abc/
 ## 실행 순서
 
 ```powershell
-# 저장소 루트에서 실행한다. main.py가 "backend.spokes..." 경로로 import하므로 확인도 같은 기준이어야 한다.
+# 뼈대 생성은 저장소 루트에서 한다 (인자가 저장소 기준 경로).
+# import 확인은 backend 폴더에서 한다. Vercel이 backend 폴더를 루트로 올리므로 main.py가 shared.·spokes. 경로로 import한다.
 cd C:\Users\hi\Documents\Solaude
 & "$(conda info --base)\shell\condabin\conda-hook.ps1"
 conda activate venv
@@ -67,11 +68,13 @@ python .claude/skills/solaude-clean/scripts/scaffold.py --target backend/spokes/
 #    데이터셋이 있거나 테스트를 쓸 때만 필요한 것을 붙인다
 # python .claude/skills/solaude-clean/scripts/scaffold.py --target backend/spokes/abc --with data tests
 
-# 2. 새 파일 확인: 기능 폴더의 모든 .py를 import하고 클래스 객체까지 만들어 본다
-python -c "import importlib, pathlib, sys; t = pathlib.Path(sys.argv[1]); [getattr(importlib.import_module('.'.join(p.with_suffix('').parts)), ''.join(s.capitalize() for s in p.stem.split('_') if s))() for p in t.rglob('*.py') if p.name != '__init__.py' and '__pycache__' not in p.parts]; print('import OK')" backend/spokes/abc
+# 2. 새 파일 확인: backend 폴더에서 기능 폴더의 모든 .py를 import하고 클래스 객체까지 만들어 본다 (경로는 backend/ 기준)
+cd backend
+python -c "import importlib, pathlib, sys; t = pathlib.Path(sys.argv[1]); [getattr(importlib.import_module('.'.join(p.with_suffix('').parts)), ''.join(s.capitalize() for s in p.stem.split('_') if s))() for p in t.rglob('*.py') if p.name != '__init__.py' and '__pycache__' not in p.parts]; print('import OK')" spokes/abc
 
-# 3. 회귀 확인: 기존 서버가 그대로 뜨는지
-python -c "import backend.main; print('main OK')"
+# 3. 회귀 확인: 기존 서버가 그대로 뜨는지 (배포와 같은 기준: backend 폴더가 루트)
+python -c "import main; print('main OK')"
+cd ..
 ```
 
 ## 왜 이렇게 만들었나

@@ -135,7 +135,8 @@ function PanelMenu({
 // 모든 화면의 공통 틀: 위 네비게이션 + 왼쪽 패널 + 가운데 화면(children) + 오른쪽 패널
 export function SiteLayout({ children }: { children: ReactNode }) {
   const email = useAuthStore((state) => state.email);
-  const setEmail = useAuthStore((state) => state.setEmail);
+  const isAdmin = useAuthStore((state) => state.isAdmin);
+  const setUser = useAuthStore((state) => state.setUser);
   const router = useRouter();
   // 오른쪽 패널에서 펼친 메뉴: 한 번에 하나만 펼침 (null이면 모두 접힘)
   const [openMenu, setOpenMenu] = useState<"devTools" | null>(null);
@@ -182,7 +183,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
     try {
       await api("/logout", {});
       router.replace("/");
-      setEmail(null);
+      setUser(null, false);
     } catch (error) {
       alert(error instanceof Error ? error.message : "로그아웃 오류");
     } finally {
@@ -206,13 +207,15 @@ export function SiteLayout({ children }: { children: ReactNode }) {
           <Link href="/">Solaude</Link>
         </h1>
 
-        {/* 오른쪽 패널 위 칸: 바로가기 런처(로그인·타이타닉·사주풀이), 로그인 후엔 관리자·로그아웃도 보임 */}
+        {/* 오른쪽 패널 위 칸: 바로가기 런처(로그인·타이타닉·사주풀이), 로그인 후엔 로그아웃, 관리자 계정이면 관리자도 보임 */}
         <div className="flex h-10 items-center justify-end gap-2 md:justify-center">
           {email && (
             <>
-              <Button asChild variant="outline" size="sm">
-                <Link href="/admin">관리자</Link>
-              </Button>
+              {isAdmin && (
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/admin">관리자</Link>
+                </Button>
+              )}
               <Button variant="outline" size="sm" onClick={logout} disabled={loggingOut}>
                 {loggingOut ? "로그아웃 중…" : "로그아웃"}
               </Button>

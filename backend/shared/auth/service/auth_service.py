@@ -7,7 +7,7 @@ from urllib.parse import urlencode
 import httpx
 from fastapi import HTTPException
 
-from backend.shared.auth.model.auth_model import AuthModel
+from shared.auth.model.auth_model import AuthModel
 
 
 # Supabase Auth와 통신하고 필요한 필드만 골라 돌려준다. 쿠키 처리는 컨트롤러가 맡는다

@@ -1,7 +1,7 @@
 """_merge.csv의 구별 지표를 서울 구 경계 위에 붉은색 5분위로 칠한 지도(html)를 만든다.
 
 오른쪽 위에서 칠할 지표를 고르고, 경찰서 위치를 켜고 끌 수 있다.
-실행: 저장소 폴더에서 python -m backend.spokes.workspace.seoul.folium_map
+실행: backend 폴더에서 python -m spokes.workspace.seoul.folium_map
 """
 from pathlib import Path
 

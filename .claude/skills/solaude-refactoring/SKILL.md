@@ -54,7 +54,8 @@ description: "backend/spokes 아래 기존 기능 폴더를 solaude-clean 표준
 - 예외(클래스 검사 안 함): `router/`(모듈 단위 `router = APIRouter()`), `schema/`·`dtos/`(Pydantic 여러 개), `constants/`, `tests/`, `*_controller.py`.
 
 ### B. import 경로
-- 기능 **내부**는 상대 import, 기능 **밖**(`main.py`, 다른 기능)은 절대 import(`backend.spokes...`)를 쓴다.
+- 기능 **내부**는 상대 import, 기능 **밖**(`main.py`, 다른 기능)은 절대 import(`spokes...`, `shared...`)를 쓴다.
+- 절대 import에 `backend.` 접두어를 붙이지 않는다. Vercel은 `backend` 폴더를 루트로 올려서 `backend`라는 패키지가 없다. (2026-12-22 배포가 `No module named 'backend'`로 모든 요청에 실패했다.)
 - 점 개수 = 그 파일이 있는 폴더에서 기능 폴더까지 올라가는 단계 + 1. 아래 표를 그대로 쓴다.
 
 | 파일 위치 | 기능 폴더(루트)까지 | 예 |
@@ -140,7 +141,7 @@ def get_x():
 - `ValueError` → 400처럼 예외를 HTTP 오류로 바꾸는 코드는 라우터에 그대로 둔다 (응답 코드가 같아야 한다).
 
 ### H. 실행 안내 주석과 단독 실행 코드
-- `# 실행: python -m ...`, `python backend/...py` 같은 안내는 새 모듈 경로로 고친다. 예: `# 실행: 저장소 폴더에서 python -m backend.spokes.workspace.seoul.adapter.inbound.api.v1.router.cctv_router`
+- `# 실행: python -m ...`, `python backend/...py` 같은 안내는 새 모듈 경로로 고친다. 예: `# 실행: backend 폴더에서 python -m spokes.workspace.seoul.adapter.inbound.api.v1.router.cctv_router`
 - `audit.py`의 "실행 안내 경로 깨짐"이 0건이어야 한다.
 - 어느 계층에도 맞지 않는 단독 실행 스크립트(`submit_*.py`, `lesson_charts.py`, 따로 실행하는 `main.py`)는 기능 루트에 두고, 그 안의 import(B)와 경로(C)만 고친다.
 
@@ -154,14 +155,17 @@ def get_x():
 cd C:\Users\hi\Documents\Solaude
 & "$(conda info --base)\shell\condabin\conda-hook.ps1"
 conda activate venv
-$target = "backend/spokes/workspace/seoul"   # 인자 경로
+$target = "backend/spokes/workspace/seoul"   # 인자 경로 (저장소 기준)
+$feature = $target -replace '^backend/', ''    # backend 폴더 기준 경로: import 확인·pytest는 backend 폴더에서 한다 (배포 루트와 같게)
 
 # --- 1. 기준선 기록 (바꾸기 전) -----------------------------------------------
 python .claude/skills/solaude-refactoring/scripts/audit.py --target $target
-python -c "import importlib, pathlib, sys; [importlib.import_module('.'.join(p.with_suffix('').parts)) for p in sorted(pathlib.Path(sys.argv[1]).rglob('*.py')) if p.name != '__init__.py' and '__pycache__' not in p.parts]; print('import OK')" $target
-python -m pytest $target -q
+cd backend
+python -c "import importlib, pathlib, sys; [importlib.import_module('.'.join(p.with_suffix('').parts)) for p in sorted(pathlib.Path(sys.argv[1]).rglob('*.py')) if p.name != '__init__.py' and '__pycache__' not in p.parts]; print('import OK')" $feature
+python -m pytest $feature -q
+cd ..
 # 실제 API 응답 기록: 기능의 엔드포인트를 정상·오류 요청으로 호출해 상태 코드와 JSON을 저장한다
-#   (fastapi.testclient.TestClient로 backend.main.app 호출, 결과는 scratchpad에 저장)
+#   (backend 폴더에서 fastapi.testclient.TestClient로 main.app 호출, 결과는 scratchpad에 저장)
 #   지금 서버가 import되지 않으면 마지막으로 동작하던 커밋을 git worktree로 scratchpad에 꺼내 같은 요청을 보낸다
 
 # --- 2. 표준 뼈대 채우기 ------------------------------------------------------
@@ -180,7 +184,7 @@ python .claude/skills/solaude-clean/scripts/scaffold.py --target $target   # --w
 
 # --- 5. 검증 (1단계와 같은 검사를 다시 실행해 비교) -------------------------------
 python .claude/skills/solaude-refactoring/scripts/audit.py --target $target   # 문제 0건
-# + 기능 폴더 import, python -c "import backend.main", pytest
+# + backend 폴더에서: 기능 폴더 import, python -c "import main", pytest
 # + 실제 API 응답이 기준선과 같은지 (상태 코드와 JSON 해시 비교)
 # + Grep으로 옛 클래스명·옛 경로 0건
 ```
@@ -191,7 +195,7 @@ python .claude/skills/solaude-refactoring/scripts/audit.py --target $target   # 
 |---|---|
 | 구조 | `__init__.py` 없음, 표준 위치가 아닌 파일, 폴더 이름 규칙 위반, 표준에 없는 폴더, 필요 없는 `data/`·`tests/` |
 | 이름 | 클래스명 불일치 (A) |
-| import | 깨진 import(없는 모듈, 없는 이름, 점 개수 오류) (B), 외부 참조 목록 |
+| import | 깨진 import(없는 모듈, 없는 이름, 점 개수 오류, `backend.` 접두어) (B), 외부 참조 목록 |
 | 경로 | 데이터 경로 깨짐 (C), 실행 안내 경로 깨짐 (H) |
 | 계층 | domain·use_cases의 바깥 계층 import, 프레임워크 import, 파일·네트워크 접근 (E) |
 

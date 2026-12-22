@@ -31,7 +31,7 @@ def post_optimize(params: AllocationParams) -> AllocationResult:
 
 if __name__ == "__main__":
     # 이 라우터만 임시 앱에 연결해 단독 실행 (본 서버 8080과 겹치지 않게 8081)
-    # 실행: 저장소 폴더에서 python -m backend.spokes.workspace.seoul.adapter.inbound.api.v1.router.seoul_router
+    # 실행: backend 폴더에서 python -m spokes.workspace.seoul.adapter.inbound.api.v1.router.seoul_router
     import uvicorn
     from fastapi import FastAPI
 

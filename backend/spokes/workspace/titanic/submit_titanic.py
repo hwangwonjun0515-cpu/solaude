@@ -4,7 +4,7 @@ from .adapter.outbound.repository.csv_titanic_repository import CsvTitanicReposi
 from .use_cases.interactors.titanic_interactor import TitanicInteractor
 
 # 캐글 제출 파일(submission.csv)을 이 파일과 같은 폴더에 만든다
-# 실행: 저장소 폴더에서 python -m backend.spokes.workspace.titanic.submit_titanic
+# 실행: backend 폴더에서 python -m spokes.workspace.titanic.submit_titanic
 OUTPUT_PATH = Path(__file__).resolve().parent / "submission.csv"
 
 

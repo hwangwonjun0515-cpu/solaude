@@ -2,7 +2,7 @@ from .adapter.outbound.repository.file_seoul_map_repository import FileSeoulMapR
 from .use_cases.interactors.folium_interactor import FoliumInteractor
 
 # 서울 구별 지표 지도(html)를 data/derived_data/_seoul_map.html에 만든다
-# 실행: 저장소 폴더에서 python -m backend.spokes.workspace.seoul.folium_map
+# 실행: backend 폴더에서 python -m spokes.workspace.seoul.folium_map
 
 
 class FoliumMap:

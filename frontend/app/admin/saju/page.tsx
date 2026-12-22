@@ -14,12 +14,15 @@ import { useAuthStore } from "@/stores/auth-store";
 // 사주 관리 화면: 사무실의 "saju" 캐릭터를 누르면 오는 곳. 사주풀이 기능이 생기면 여기서 관리한다
 export default function AdminSajuPage() {
   const email = useAuthStore((state) => state.email);
+  const isAdmin = useAuthStore((state) => state.isAdmin);
   const router = useRouter();
+  // 로그인하지 않았으면 /login, 관리자 계정이 아니면 홈(/)으로 보냄
   useEffect(() => {
     if (!email) router.replace("/login");
-  }, [email, router]);
+    else if (!isAdmin) router.replace("/");
+  }, [email, isAdmin, router]);
 
-  if (!email) return null;
+  if (!email || !isAdmin) return null;
 
   return (
     <div className="flex flex-1 flex-col gap-6 rounded-lg border bg-background p-6 md:p-8">
