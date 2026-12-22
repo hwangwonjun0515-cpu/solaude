@@ -18,9 +18,13 @@ description: "backend/spokes 아래 기존 기능 폴더를 solaude-clean 표준
 3. MUST: 바꾸기 전에 **기준선**(점검 결과, import, 실제 API 응답)을 기록하고, 바꾼 뒤 같은 검사를 돌려 비교한다. 기준선에서 이미 실패하던 항목은 "기존 문제"로 따로 보고한다.
 4. MUST: 아래 **코드 수정 규칙 A~I**를 옮긴 모든 파일과, 그 파일을 쓰는 모든 곳에 적용한다.
 5. MUST: 파일 이동은 git이 추적하는 파일이면 `git mv`, 아니면 일반 이동으로 한다. 옮길 위치에 **코드가 있는 파일**이 있으면 덮어쓰지 않고 합친 뒤 이유를 보고한다. scaffold가 만든 빈 뼈대(`class X: __init__ pass`)나 빈 파일이면 지우고 옮긴다.
-6. MUST: 지우는 것은 **빈 것만** 지운다 (빈 파일, 뼈대만 있는 파일, 빈 폴더). 코드가 있는 `.py`, `data/`, `.env`, `requirements.txt`, csv 등은 지우지 않는다. 다른 곳에 똑같은 코드가 있는 복사본만 예외로 지울 수 있고, 같은지 비교한 결과를 보고한다.
+6. MUST: 지우는 것은 **빈 것만** 지운다 (빈 파일, 뼈대만 있는 파일, 빈 폴더). 코드가 있는 `.py`, 파일이 든 `data/`, `.env`, `requirements.txt`, csv 등은 지우지 않는다. 다른 곳에 똑같은 코드가 있는 복사본만 예외로 지울 수 있고, 같은지 비교한 결과를 보고한다.
 7. MUST: 다른 기능 폴더는 import 경로 수정 외에는 건드리지 않는다. 검사 설정(ESLint·pytest·tsconfig)은 바꾸지 않는다. 테스트 기준값을 낮추거나 테스트를 지우지 않는다.
-8. MUST: 끝나면 `audit.py` **문제 0건**이어야 한다. "확인 필요"로 남은 항목은 하나씩 이유를 보고한다. 데이터 접근 분리(규칙 E)를 "다음 단계"로 미루지 않는다.
+8. MUST: **`data/`·`tests/` 폴더는 필요할 때만 둔다.** 데이터셋이 없는 기능에는 `data/`를, 테스트(`test_*.py`)가 없는 기능에는 `tests/`를 만들지 않는다.
+   - 뼈대를 채울 때 `scaffold.py`에 `--with`를 붙이지 않는다. 기능에 이미 데이터셋이나 테스트가 있으면 그 폴더는 그대로 둔다.
+   - 데이터 파일 없이 비어 있는 `data/`, `__init__.py`만 있는 `tests/`는 지운다 (`audit.py`의 "필요 없는 폴더").
+   - 옮기는 코드가 데이터셋을 읽거나 테스트를 옮겨 올 때만 그 폴더를 만든다.
+9. MUST: 끝나면 `audit.py` **문제 0건**이어야 한다. "확인 필요"로 남은 항목은 하나씩 이유를 보고한다. 데이터 접근 분리(규칙 E)를 "다음 단계"로 미루지 않는다.
 
 ## 계층 책임 (헥사고날 + 클린 + DDD)
 
@@ -161,7 +165,7 @@ python -m pytest $target -q
 #   지금 서버가 import되지 않으면 마지막으로 동작하던 커밋을 git worktree로 scratchpad에 꺼내 같은 요청을 보낸다
 
 # --- 2. 표준 뼈대 채우기 ------------------------------------------------------
-python .claude/skills/solaude-clean/scripts/scaffold.py --target $target
+python .claude/skills/solaude-clean/scripts/scaffold.py --target $target   # --with 없이: data/·tests/는 만들지 않는다
 
 # --- 3. 계획: audit 결과로 "현재 → 변경 후 | 클래스명 | 코드 수정 | 이유" 표를 만든다 ---
 #    사용자에게 묻지 않고 바로 진행한다 (naming_convention 6번)
@@ -172,7 +176,7 @@ python .claude/skills/solaude-clean/scripts/scaffold.py --target $target
 # c. import 경로 수정 (B), 데이터 경로 수정 (C), 실행 안내 수정 (H)
 # d. Pydantic 분리 (D), 데이터 접근 분리 + 주입 (E), 포트 상속 (F), 라우터 정리 (G)
 # e. main.py·다른 기능·.claude/rules 문서의 경로와 이름 수정
-# f. 빈 표준 외 폴더 삭제
+# f. 빈 표준 외 폴더 삭제, 필요 없는 data/·tests/ 삭제 (규칙 8)
 
 # --- 5. 검증 (1단계와 같은 검사를 다시 실행해 비교) -------------------------------
 python .claude/skills/solaude-refactoring/scripts/audit.py --target $target   # 문제 0건
@@ -185,7 +189,7 @@ python .claude/skills/solaude-refactoring/scripts/audit.py --target $target   # 
 
 | 구분 | 항목 |
 |---|---|
-| 구조 | `__init__.py` 없음, 표준 위치가 아닌 파일, 폴더 이름 규칙 위반, 표준에 없는 폴더 |
+| 구조 | `__init__.py` 없음, 표준 위치가 아닌 파일, 폴더 이름 규칙 위반, 표준에 없는 폴더, 필요 없는 `data/`·`tests/` |
 | 이름 | 클래스명 불일치 (A) |
 | import | 깨진 import(없는 모듈, 없는 이름, 점 개수 오류) (B), 외부 참조 목록 |
 | 경로 | 데이터 경로 깨짐 (C), 실행 안내 경로 깨짐 (H) |

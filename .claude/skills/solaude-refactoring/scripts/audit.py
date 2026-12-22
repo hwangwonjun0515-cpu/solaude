@@ -189,7 +189,7 @@ def python_files(folder: Path) -> list[Path]:
     )
 
 
-def audit(root: Path, target: Path, layout: tuple[str, ...]) -> Report:
+def audit(root: Path, target: Path, layout: tuple[str, ...], optional: tuple[str, ...] = ()) -> Report:
     report = Report()
     feature = module_parts(root, target)
 
@@ -197,6 +197,18 @@ def audit(root: Path, target: Path, layout: tuple[str, ...]) -> Report:
         return path.relative_to(root).as_posix()
 
     standard = {Path(*Path(leaf).parts[:i]).as_posix() for leaf in layout for i in range(1, len(Path(leaf).parts) + 1)}
+    standard |= set(optional)
+
+    # data/·tests/ exist only when needed: a dataset file, or a test_*.py file.
+    for name in optional:
+        folder = target / name
+        if not folder.is_dir():
+            continue
+        needed = any(p.is_file() and p.name != "__init__.py" and "__pycache__" not in p.parts for p in folder.rglob("*"))
+        if name == "tests":
+            needed = any(folder.rglob("test_*.py"))
+        if not needed:
+            report.warn("필요 없는 폴더", f"{rel(folder)} ({'데이터셋' if name == 'data' else '테스트'} 없음 → 삭제 대상, 필요할 때만 만든다)")
 
     # 1. Folders: missing __init__.py, non-standard folders.
     for folder in sorted(p for p in target.rglob("*") if p.is_dir()):
@@ -325,7 +337,7 @@ def main() -> int:
         scaffold = load_scaffold()
         root = scaffold.project_root().resolve(strict=True)
         target = scaffold.resolve_target(root, args.target.replace("\\", "/").strip("/"))
-        report = audit(root, target, scaffold.LAYOUT)
+        report = audit(root, target, scaffold.LAYOUT, tuple(getattr(scaffold, "OPTIONAL_DIRS", {})))
     except (ValueError, OSError, SyntaxError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 2

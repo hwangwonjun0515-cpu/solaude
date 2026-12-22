@@ -29,8 +29,11 @@ LAYOUT: tuple[str, ...] = (
     "use_cases/dtos",
     "use_cases/interactors",
     "use_cases/ports",
-    "tests",
 )
+
+# Created only when asked (--with): a feature without a dataset or tests must not get empty folders.
+# data/ holds raw files, so it is not a package; tests/ is a package so tests can use relative imports.
+OPTIONAL_DIRS: dict[str, bool] = {"data": False, "tests": True}  # folder -> needs __init__.py
 
 # Feature files: folder -> file name templates. "{name}" is replaced by the target folder name.
 FILES: dict[str, tuple[str, ...]] = {
@@ -104,7 +107,7 @@ def resolve_target(root: Path, target: str) -> Path:
     return resolved
 
 
-def scaffold(target: Path) -> tuple[list[Path], list[Path]]:
+def scaffold(target: Path, extras: tuple[str, ...] = ()) -> tuple[list[Path], list[Path]]:
     created: list[Path] = []
     skipped: list[Path] = []
     name = target.name
@@ -117,7 +120,12 @@ def scaffold(target: Path) -> tuple[list[Path], list[Path]]:
             current = current / part
             if current not in directories:
                 directories.append(current)
-    plan: dict[Path, str] = {directory / "__init__.py": "" for directory in directories}
+    packages = list(directories)
+    for extra in extras:
+        directories.append(target / extra)
+        if OPTIONAL_DIRS[extra]:
+            packages.append(target / extra)
+    plan: dict[Path, str] = {directory / "__init__.py": "" for directory in packages}
     for folder, templates in FILES.items():
         for template in templates:
             file_name = template.format(name=name)
@@ -154,13 +162,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", required=True, help="Existing project-relative path or unique folder name")
     parser.add_argument("--root", type=Path, help="Explicit project root (optional for standalone testing)")
+    parser.add_argument("--with", dest="extras", nargs="+", default=[], choices=sorted(OPTIONAL_DIRS),
+                        help="Optional folders, only when needed: data (has a dataset), tests (has tests to write)")
     args = parser.parse_args()
     try:
         root = (args.root if args.root is not None else project_root()).resolve(strict=True)
         if not root.is_dir():
             raise ValueError("Project root must be a directory.")
         target = resolve_target(root, args.target.replace("\\", "/").strip("/"))
-        created, skipped = scaffold(target)
+        created, skipped = scaffold(target, tuple(dict.fromkeys(args.extras)))
         print(f"Target: {target.relative_to(root).as_posix()}")
         for path in created:
             print(f"CREATED  {path.relative_to(root).as_posix()}")

@@ -78,7 +78,16 @@ async def google_callback(
 
 
 @router.get("/me")
-async def me(user=Depends(current_user)):
+async def me(naebiseo_access: str | None = Cookie(default=None)):
+    # 비로그인(쿠키 없음·만료)은 오류가 아니라 정상 상태라 401 대신 200 {"email": null}로 알린다
+    if not naebiseo_access:
+        return {"email": None}
+    try:
+        user = await auth_service.current_user(naebiseo_access)
+    except HTTPException as error:
+        if error.status_code != 401:
+            raise
+        return {"email": None}
     return {"email": user["email"]}
 
 

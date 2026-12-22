@@ -12,7 +12,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const email = useAuthStore((state) => state.email);
   const setEmail = useAuthStore((state) => state.setEmail);
   useEffect(() => {
-    api<{ email: string }>("/me").then((user) => setEmail(user.email), () => setEmail(null));
+    api<{ email: string | null }>("/me").then((user) => setEmail(user.email), () => setEmail(null));
   }, [setEmail]);
 
   if (email === undefined) {
