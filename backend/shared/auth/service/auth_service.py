@@ -15,7 +15,10 @@ class AuthService:
     def __init__(self):
         pass
 
-    async def request(self, method: str, path: str, *, token: str | None = None, body: dict | None = None) -> httpx.Response:
+    # base: Supabase Auth는 auth/v1, 테이블 조회(PostgREST)는 rest/v1
+    async def request(
+        self, method: str, path: str, *, token: str | None = None, body: dict | None = None, base: str = "auth/v1",
+    ) -> httpx.Response:
         url = os.getenv("SUPABASE_URL")
         key = os.getenv("SUPABASE_PUBLISHABLE_KEY")
         if not url or not key:
@@ -28,7 +31,7 @@ class AuthService:
         try:
             async with httpx.AsyncClient(timeout=10) as client:
                 result = await client.request(
-                    method, f"{url.rstrip('/')}/auth/v1/{path}",
+                    method, f"{url.rstrip('/')}/{base}/{path}",
                     headers=headers, json=body,
                 )
         except httpx.RequestError as error:
@@ -55,6 +58,15 @@ class AuthService:
         if not result.is_success:
             raise HTTPException(401, "다시 로그인해 주세요.")
         return result.json()
+
+    # 관리자 여부: public.users의 is_admin을 로그인한 사람의 토큰으로 읽는다
+    # RLS 정책(users_select_own_row_by_email)이 자기 이메일과 같은 행만 보여 주므로 조건 없이 조회해도 자기 행만 온다
+    # 테이블에 없는 계정은 빈 목록 → 관리자 아님
+    async def is_admin(self, token: str) -> bool:
+        result = await self.request("GET", "users?select=is_admin", token=token, base="rest/v1")
+        if not result.is_success:
+            raise HTTPException(502, "관리자 정보를 확인하지 못했습니다.")
+        return any(row.get("is_admin") is True for row in result.json())
 
     # 구글 로그인 1단계: Supabase 구글 로그인 주소와 PKCE 확인 값(verifier)을 만든다
     def google_authorize(self, origin: str) -> tuple[str, str]:

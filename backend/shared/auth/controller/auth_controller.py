@@ -36,12 +36,13 @@ def is_owner(email: str | None) -> bool:
     return bool(email) and email.strip().lower() in owners
 
 
-def is_admin(email: str | None) -> bool:
-    # 관리자: 관리자 화면에 들어오는 팀원. ADMIN_EMAILS가 비어 있으면 SMTP_USER를 관리자로 본다
-    # 주인은 메일 화면에 가려면 관리자 화면을 거쳐야 하므로 항상 관리자에도 포함한다
-    # 이메일 로그인·구글 로그인 모두 Supabase가 확인한 이메일로 같은 기준을 쓴다
-    admins = email_set("ADMIN_EMAILS") or email_set("SMTP_USER")
-    return bool(email) and (email.strip().lower() in admins or is_owner(email))
+async def is_admin(email: str | None, token: str) -> bool:
+    # 관리자: 관리자 화면에 들어오는 팀원. Supabase public.users의 is_admin이 true인 사람 (팀이 바뀌면 DB만 고친다)
+    # 주인은 메일 화면에 가려면 관리자 화면을 거쳐야 하므로 DB와 상관없이 항상 관리자에도 포함한다
+    # 이메일 로그인·구글 로그인 모두 Supabase 토큰의 이메일로 자기 행을 찾는다
+    if is_owner(email):
+        return True
+    return await auth_service.is_admin(token)
 
 
 def frontend_origin(request: Request) -> str:
@@ -118,7 +119,8 @@ async def me(naebiseo_access: str | None = Cookie(default=None)):
         if error.status_code != 401:
             raise
         return MeResponse(email=None, is_admin=False, is_owner=False)
-    return MeResponse(email=user["email"], is_admin=is_admin(user["email"]), is_owner=is_owner(user["email"]))
+    email = user["email"]
+    return MeResponse(email=email, is_admin=await is_admin(email, naebiseo_access), is_owner=is_owner(email))
 
 
 @router.post("/logout", dependencies=[Depends(require_frontend)])

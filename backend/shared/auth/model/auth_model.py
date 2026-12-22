@@ -8,7 +8,7 @@ class AuthModel(BaseModel):
 
 
 # GET /me 응답: 비로그인이면 email은 null, is_admin·is_owner는 false
-# is_admin = 관리자 화면에 들어오는 팀원, is_owner = 메일함까지 쓰는 주인
+# is_admin = 관리자 화면에 들어오는 팀원 (Supabase users.is_admin), is_owner = 메일함까지 쓰는 주인 (OWNER_EMAILS/SMTP_USER)
 class MeResponse(BaseModel):
     email: str | None
     is_admin: bool
