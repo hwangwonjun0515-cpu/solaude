@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
+import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { Activity, ArrowRight, ChartColumn, House, ListChecks, Mic, Orbit, Send, Settings, UsersRound, X } from "lucide-react";
+import { Activity, ArrowRight, ChartColumn, House, ListChecks, Mic, Orbit, Send, Settings, Sofa, UsersRound, X } from "lucide-react";
 
 import { cn } from "cn";
 
@@ -64,6 +65,16 @@ function Bar({ value, color, mounted }: { value: number; color: string; mounted:
   );
 }
 
+// 왼쪽 메뉴 한 칸의 모양 (사무실·라운지 공통)
+export function menuItemClass(active: boolean) {
+  return cn(
+    "flex items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-cyan-300",
+    active
+      ? "border-sky-300/70 bg-sky-500/25 text-white shadow-[0_0_14px_rgba(56,189,248,0.45)]"
+      : "border-transparent text-slate-300 hover:border-sky-300/30 hover:bg-sky-500/10 hover:text-white",
+  );
+}
+
 export function SideMenu({ active, onChange }: { active: MenuKey; onChange: (key: MenuKey) => void }) {
   return (
     <nav aria-label="사무실 메뉴" className={cn(glass, appear, "flex flex-col gap-1 p-3")}>
@@ -77,17 +88,17 @@ export function SideMenu({ active, onChange }: { active: MenuKey; onChange: (key
           type="button"
           aria-current={active === key ? "page" : undefined}
           onClick={() => onChange(key)}
-          className={cn(
-            "flex items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-cyan-300",
-            active === key
-              ? "border-sky-300/70 bg-sky-500/25 text-white shadow-[0_0_14px_rgba(56,189,248,0.45)]"
-              : "border-transparent text-slate-300 hover:border-sky-300/30 hover:bg-sky-500/10 hover:text-white",
-          )}
+          className={menuItemClass(active === key)}
         >
           <Icon className="size-4" aria-hidden />
           {label}
         </button>
       ))}
+      {/* 라운지는 패널이 아니라 별도 화면(/lounge)으로 이동 */}
+      <Link href="/lounge" className={menuItemClass(false)}>
+        <Sofa className="size-4" aria-hidden />
+        Lounge
+      </Link>
       <p className="mt-2 flex items-center gap-2 border-t border-sky-300/20 px-1 pt-3 text-[11px] text-slate-400">
         <Activity className="size-3.5 text-sky-300" aria-hidden />
         Solaude Core v1.0

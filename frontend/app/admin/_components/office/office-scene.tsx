@@ -39,7 +39,7 @@ function useTexture(width: number, height: number, draw: (ctx: CanvasRenderingCo
   return texture;
 }
 
-const GLOW = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false } as const;
+export const GLOW = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false } as const;
 
 // ───────────────────────── 그림 (캔버스) ─────────────────────────
 
@@ -219,7 +219,7 @@ const screenDrawers = Object.fromEntries(
 
 // ───────────────────────── 공간: 벽 · 천장 · 바닥 ─────────────────────────
 
-function CityAndWalls() {
+export function CityAndWalls() {
   const city = useTexture(4096, 1024, drawCity);
   const chart = useTexture(512, 320, drawWallChart);
   const mullions = Array.from({ length: 22 }, (_, index) => -Math.PI * 0.95 + index * ((Math.PI * 1.9) / 21));
@@ -259,7 +259,7 @@ function CityAndWalls() {
   );
 }
 
-function Ceiling({ animate }: { animate: boolean }) {
+export function Ceiling({ animate }: { animate: boolean }) {
   const led = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
     if (!animate || !led.current) return;
@@ -309,7 +309,7 @@ function Ceiling({ animate }: { animate: boolean }) {
   );
 }
 
-function Floor() {
+export function Floor() {
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
@@ -341,7 +341,7 @@ function Floor() {
 
 // ───────────────────────── 가운데: 받침대 · 빛기둥 · 지구본 ─────────────────────────
 
-function Platform({ animate }: { animate: boolean }) {
+export function Platform({ animate }: { animate: boolean }) {
   const dashes = useRef<THREE.Group>(null);
   const top = useRef<THREE.Mesh>(null);
   const rising = useRef<(THREE.Mesh | null)[]>([]);
@@ -438,7 +438,7 @@ function isLand(lat: number, lon: number) {
   });
 }
 
-function Globe({ animate }: { animate: boolean }) {
+export function Globe({ animate }: { animate: boolean }) {
   const globe = useRef<THREE.Group>(null);
   const orbits = useRef<(THREE.Group | null)[]>([]);
   const radius = 1.55;

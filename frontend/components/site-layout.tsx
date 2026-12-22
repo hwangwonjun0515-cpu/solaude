@@ -207,15 +207,13 @@ export function SiteLayout({ children }: { children: ReactNode }) {
           <Link href="/">Solaude</Link>
         </h1>
 
-        {/* 오른쪽 패널 위 칸: 바로가기 런처(로그인·타이타닉·사주풀이), 로그인 후엔 로그아웃, 관리자 계정이면 관리자도 보임 */}
+        {/* 오른쪽 패널 위 칸: 바로가기 런처(로그인·타이타닉·사주풀이), 로그인 후엔 로그아웃, 관리자는 관리자 화면, 일반 회원은 라운지 버튼도 보임 */}
         <div className="flex h-10 items-center justify-end gap-2 md:justify-center">
           {email && (
             <>
-              {isAdmin && (
-                <Button asChild variant="outline" size="sm">
-                  <Link href="/admin">관리자</Link>
-                </Button>
-              )}
+              <Button asChild variant="outline" size="sm">
+                {isAdmin ? <Link href="/admin">관리자</Link> : <Link href="/lounge">라운지</Link>}
+              </Button>
               <Button variant="outline" size="sm" onClick={logout} disabled={loggingOut}>
                 {loggingOut ? "로그아웃 중…" : "로그아웃"}
               </Button>

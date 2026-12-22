@@ -90,7 +90,8 @@ async def google_callback(
     session = await auth_service.google_session(code, naebiseo_pkce)
     if session is None:
         return response
-    response.headers["location"] = f"{origin}/admin"
+    # 로그인 화면이 권한에 맞는 곳으로 보낸다: 관리자는 /admin, 일반 회원은 /lounge
+    response.headers["location"] = f"{origin}/login"
     set_session_cookie(response, session, secure)
     return response
 

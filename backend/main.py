@@ -13,9 +13,10 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from shared.auth.controller.auth_controller import FRONTEND_ORIGINS, require_frontend, require_owner
+from shared.auth.controller.auth_controller import FRONTEND_ORIGINS, current_user, require_frontend, require_owner
 from shared.auth.controller.auth_controller import router as auth_router
 from spokes.launcher.feature.adapter.inbound.api.v1.router.feature_router import router as feature_router
+from spokes.launcher.lounge.adapter.inbound.api.v1.router.lounge_router import router as lounge_router
 from spokes.admin.mail.adapter.inbound.api.v1.router.mail_router import router as mail_router
 from spokes.workspace.seoul.adapter.inbound.api.v1.router.cctv_router import router as cctv_router
 from spokes.workspace.seoul.adapter.inbound.api.v1.router.crime_router import router as crime_router
@@ -73,6 +74,8 @@ contact_log: dict[str, list[float]] = {}
 
 # 관리자 메일함(/admin/mail API: 목록·본문·보내기·주소록)은 주인(Supabase users.is_owner)만, 팀원(is_admin)은 403
 app.include_router(mail_router, dependencies=[Depends(require_owner)])
+# 라운지: 로그인한 사람은 누구나
+app.include_router(lounge_router, dependencies=[Depends(current_user)])
 
 
 # 홈 화면 메일 보내기: 받는 사람은 항상 SMTP_USER(운영자 본인) 메일함. 방문자 주소는 회신용(Reply-To)으로만 쓴다
