@@ -25,11 +25,23 @@ async def current_user(naebiseo_access: str | None = Cookie(default=None)):
     return await auth_service.current_user(naebiseo_access)
 
 
+def email_set(name: str) -> set[str]:
+    # 환경 변수의 이메일 목록: 쉼표로 여러 명, 앞뒤 공백과 대소문자는 무시
+    return {email.strip().lower() for email in os.getenv(name, "").split(",") if email.strip()}
+
+
+def is_owner(email: str | None) -> bool:
+    # 주인: 메일함(/admin/mail)까지 쓰는 계정. OWNER_EMAILS가 비어 있으면 SMTP_USER(메일 계정 본인)만 주인
+    owners = email_set("OWNER_EMAILS") or email_set("SMTP_USER")
+    return bool(email) and email.strip().lower() in owners
+
+
 def is_admin(email: str | None) -> bool:
-    # 관리자는 운영자 계정만: ADMIN_EMAILS(쉼표 구분)가 없으면 SMTP_USER를 관리자로 본다
+    # 관리자: 관리자 화면에 들어오는 팀원. ADMIN_EMAILS가 비어 있으면 SMTP_USER를 관리자로 본다
+    # 주인은 메일 화면에 가려면 관리자 화면을 거쳐야 하므로 항상 관리자에도 포함한다
     # 이메일 로그인·구글 로그인 모두 Supabase가 확인한 이메일로 같은 기준을 쓴다
-    admins = os.getenv("ADMIN_EMAILS") or os.getenv("SMTP_USER") or ""
-    return bool(email) and email.lower() in {admin.strip().lower() for admin in admins.split(",") if admin.strip()}
+    admins = email_set("ADMIN_EMAILS") or email_set("SMTP_USER")
+    return bool(email) and (email.strip().lower() in admins or is_owner(email))
 
 
 def frontend_origin(request: Request) -> str:
@@ -97,16 +109,16 @@ async def google_callback(
 @router.get("/me", response_model=MeResponse)
 async def me(naebiseo_access: str | None = Cookie(default=None)):
     # 비로그인(쿠키 없음·만료)은 오류가 아니라 정상 상태라 401 대신 200 {"email": null}로 알린다
-    # is_admin은 화면 표시용이다. 관리자 API는 main.py의 require_admin이 서버에서 따로 막는다
+    # is_admin·is_owner는 화면 표시용이다. 메일 API는 main.py의 require_owner가 서버에서 따로 막는다
     if not naebiseo_access:
-        return MeResponse(email=None, is_admin=False)
+        return MeResponse(email=None, is_admin=False, is_owner=False)
     try:
         user = await auth_service.current_user(naebiseo_access)
     except HTTPException as error:
         if error.status_code != 401:
             raise
-        return MeResponse(email=None, is_admin=False)
-    return MeResponse(email=user["email"], is_admin=is_admin(user["email"]))
+        return MeResponse(email=None, is_admin=False, is_owner=False)
+    return MeResponse(email=user["email"], is_admin=is_admin(user["email"]), is_owner=is_owner(user["email"]))
 
 
 @router.post("/logout", dependencies=[Depends(require_frontend)])

@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { LoginForm } from "@/components/login-form";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
-import { useAuthStore } from "@/stores/auth-store";
+import { LOGGED_OUT, useAuthStore } from "@/stores/auth-store";
 import type { MeResponse } from "@/stores/auth-store";
 
 // 로그인 화면: 이미 로그인했으면 관리자는 /admin, 관리자가 아니면 홈(/)으로 보냄
@@ -28,7 +28,7 @@ export default function LoginPage({
 
   // 관리자 여부는 /login 응답에 없어서, 로그인 직후 /me로 다시 받아 온다
   function loadUser() {
-    api<MeResponse>("/me").then((user) => setUser(user.email, user.is_admin), () => setUser(null, false));
+    api<MeResponse>("/me").then(setUser, () => setUser(LOGGED_OUT));
   }
 
   if (email) return null;

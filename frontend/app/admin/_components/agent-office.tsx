@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 
 import { cn } from "cn";
+
+import { useAuthStore } from "@/stores/auth-store";
 
 import { MOCK_AGENTS, MOCK_EVENTS, MOCK_LOGS, MOCK_TASKS, type Agent, type LogEntry } from "./office/office-data";
 import {
@@ -30,6 +32,8 @@ const OfficeScene = dynamic(() => import("./office/office-scene"), {
   ),
 });
 
+const MAIL_AGENT_ID = "mail";
+
 function now() {
   return new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
 }
@@ -44,11 +48,14 @@ export function AgentOffice() {
   const router = useRouter();
   const [menu, setMenu] = useState<MenuKey>("home");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [logs, setLogs] = useState<LogEntry[]>(MOCK_LOGS);
+  // 메일 관리자는 주인 계정에게만 보인다 (메일 API도 서버에서 주인만 허용). 작업·로그에서도 함께 뺀다
+  const isOwner = useAuthStore((state) => state.isOwner);
+  const agents = useMemo(() => (isOwner ? MOCK_AGENTS : MOCK_AGENTS.filter((agent) => agent.id !== MAIL_AGENT_ID)), [isOwner]);
+  const tasks = useMemo(() => MOCK_TASKS.filter((task) => agents.some((agent) => agent.id === task.agentId)), [agents]);
+  const [logs, setLogs] = useState<LogEntry[]>(() => MOCK_LOGS.filter((log) => agents.some((agent) => agent.name === log.agent)));
   const [listening, setListening] = useState(false);
   const [animate, setAnimate] = useState(() => !prefersReducedMotion());
   const nextId = useRef(MOCK_LOGS.length + 1);
-  const agents = MOCK_AGENTS;
   const selected = agents.find((agent) => agent.id === selectedId) ?? null;
 
   function addLog(agent: string, message: string, color: string) {
@@ -62,13 +69,13 @@ export function AgentOffice() {
     let step = 0;
     const timer = window.setInterval(() => {
       const event = MOCK_EVENTS[step++ % MOCK_EVENTS.length];
-      const agent = MOCK_AGENTS.find((item) => item.id === event.agentId);
+      const agent = agents.find((item) => item.id === event.agentId);
       if (!agent) return;
       const id = nextId.current++;
       setLogs((items) => [{ id, time: now(), agent: agent.name, message: event.message, color: agent.color }, ...items].slice(0, 5));
     }, 8000);
     return () => window.clearInterval(timer);
-  }, [animate]);
+  }, [animate, agents]);
 
   function selectAgent(agent: Agent) {
     if (agent.href) {
@@ -88,9 +95,9 @@ export function AgentOffice() {
     menu === "agents" ? (
       <AgentsView agents={agents} onSelect={selectAgent} />
     ) : menu === "tasks" ? (
-      <TasksView tasks={MOCK_TASKS} agents={agents} />
+      <TasksView tasks={tasks} agents={agents} />
     ) : menu === "analytics" ? (
-      <AnalyticsView tasks={MOCK_TASKS} agents={agents} />
+      <AnalyticsView tasks={tasks} agents={agents} />
     ) : menu === "settings" ? (
       <SettingsView animate={animate} onAnimate={setAnimate} />
     ) : (
@@ -126,7 +133,7 @@ export function AgentOffice() {
           {leftPanel}
         </div>
         <div className={cn(hud, "lg:top-4 lg:right-4 lg:w-80")}>
-          {selected ? <AgentDetail agent={selected} tasks={MOCK_TASKS} onClose={() => setSelectedId(null)} /> : <OverallProgress agents={agents} />}
+          {selected ? <AgentDetail agent={selected} tasks={tasks} onClose={() => setSelectedId(null)} /> : <OverallProgress agents={agents} />}
         </div>
         <div className={cn(hud, "lg:bottom-4 lg:left-4 lg:w-[22rem]")}>
           <ActivityLog logs={logs} />

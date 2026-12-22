@@ -13,7 +13,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from shared.auth.controller.auth_controller import FRONTEND_ORIGINS, current_user, is_admin, require_frontend
+from shared.auth.controller.auth_controller import FRONTEND_ORIGINS, current_user, is_owner, require_frontend
 from shared.auth.controller.auth_controller import router as auth_router
 from spokes.launcher.feature.adapter.inbound.api.v1.router.feature_router import router as feature_router
 from spokes.admin.mail.adapter.inbound.api.v1.router.mail_router import router as mail_router
@@ -71,16 +71,17 @@ CONTACT_LIMIT, CONTACT_WINDOW = 5, 600
 contact_log: dict[str, list[float]] = {}
 
 
-# 관리자 메일함은 운영자 계정만: ADMIN_EMAILS(쉼표 구분)가 없으면 SMTP_USER를 관리자로 본다
-async def require_admin(request: Request, user=Depends(current_user)):
+# 관리자 메일함(/admin/mail API 3개)은 주인 계정만: OWNER_EMAILS(쉼표 구분)가 없으면 SMTP_USER만 허용
+# 관리자 화면에 들어오는 팀원(ADMIN_EMAILS)이라도 주인이 아니면 403
+async def require_owner(request: Request, user=Depends(current_user)):
     if request.method != "GET":
         require_frontend(request)
-    if not is_admin(user.get("email")):
-        raise HTTPException(403, "관리자만 사용할 수 있습니다.")
+    if not is_owner(user.get("email")):
+        raise HTTPException(403, "메일함은 주인 계정만 사용할 수 있습니다.")
     return user
 
 
-app.include_router(mail_router, dependencies=[Depends(require_admin)])
+app.include_router(mail_router, dependencies=[Depends(require_owner)])
 
 
 # 홈 화면 메일 보내기: 받는 사람은 항상 SMTP_USER(운영자 본인) 메일함. 방문자 주소는 회신용(Reply-To)으로만 쓴다

@@ -25,7 +25,7 @@ import { InstagramIcon, XIcon, YoutubeIcon } from "@/components/social-icons";
 import { Button } from "@/components/ui/button";
 import { ContactDialog } from "@/components/contact-dialog";
 import { ScrollToTopButton } from "@/components/scroll-to-top-button";
-import { useAuthStore } from "@/stores/auth-store";
+import { LOGGED_OUT, useAuthStore } from "@/stores/auth-store";
 
 const socialLinks = [
   { label: "유튜브", icon: YoutubeIcon, href: "https://www.youtube.com/@황원준-z9b" },
@@ -183,7 +183,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
     try {
       await api("/logout", {});
       router.replace("/");
-      setUser(null, false);
+      setUser(LOGGED_OUT);
     } catch (error) {
       alert(error instanceof Error ? error.message : "로그아웃 오류");
     } finally {
