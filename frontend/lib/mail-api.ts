@@ -29,3 +29,11 @@ export type MailDraft = {
   subject: string;
   content: string;
 };
+
+// GET /admin/mail/contacts: Supabase users 테이블의 회원 (backend mail_dto.py의 Contact)
+export type Contact = {
+  name: string | null;
+  email: string | null;
+  team: string | null;
+  is_admin: boolean;
+};

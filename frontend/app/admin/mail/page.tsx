@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowLeft, Inbox, Mail, PenLine } from "lucide-react";
+import { ArrowLeft, BookUser, Inbox, Mail, PenLine } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -53,6 +53,12 @@ export default function AdminMailPage() {
             {label}
           </Button>
         ))}
+        <Button variant="outline" size="sm" asChild>
+          <Link href="/admin/mail/contacts">
+            <BookUser aria-hidden />
+            주소록
+          </Link>
+        </Button>
         <Button variant="ghost" size="sm" className="ml-auto" asChild>
           <Link href="/admin">
             <ArrowLeft aria-hidden />

@@ -33,3 +33,11 @@ class MailPage(BaseModel):
     page_size: int
     total: int
     mails: list[MailSummary]
+
+
+# 주소록 한 줄: Supabase public.users에 등록된 회원
+class Contact(BaseModel):
+    name: str | None
+    email: str | None
+    team: str | None
+    is_admin: bool

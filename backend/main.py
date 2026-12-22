@@ -71,7 +71,7 @@ CONTACT_LIMIT, CONTACT_WINDOW = 5, 600
 contact_log: dict[str, list[float]] = {}
 
 
-# 관리자 메일함(/admin/mail API 3개)은 주인 계정만: OWNER_EMAILS(쉼표 구분)가 없으면 SMTP_USER만 허용
+# 관리자 메일함(/admin/mail API: 목록·본문·보내기·주소록)은 주인 계정만: OWNER_EMAILS(쉼표 구분)가 없으면 SMTP_USER만 허용
 # 관리자 화면에 들어오는 팀원(Supabase users.is_admin)이라도 주인이 아니면 403
 async def require_owner(request: Request, user=Depends(current_user)):
     if request.method != "GET":
