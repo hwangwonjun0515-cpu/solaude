@@ -1,13 +1,16 @@
 "use client";
 
-import { useMemo, useRef, type RefObject } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 
 import { CityAndWalls, Floor, GLOW } from "@/app/lounge/_components/space";
-import { Character, NameButtons, NameTags, Plant, Portal, PortalButton, Sofa, type Pose } from "@/app/lounge/_components/lounge-scene";
-import { memberColor, displayName, memberStatus, type WorkspaceMember } from "./workspace-data";
+import { NameButtons, NameTags, Plant, Portal, PortalButton, Sofa } from "@/app/lounge/_components/lounge-scene";
+import { DragControl, useDrag, type DragArea } from "@/app/lounge/_components/drag";
+import { Character, type Pose } from "@/app/lounge/_components/robot";
+import { OWNER_COLOR } from "@/app/lounge/_components/robot-look";
+import { displayName, memberColor, memberLook, memberRank, memberStatus, type WorkspaceMember, type WorkspaceMove } from "./workspace-data";
 
 // ───────────────────────── 방 배치 ─────────────────────────
 // 모든 위치는 가운데를 기준으로 한 각도·반지름이다. 각도 0 = 화면 뒤쪽 가운데
@@ -60,11 +63,19 @@ function makeRooms(members: WorkspaceMember[]): Room[] {
   });
 }
 
+// 회의실 의자는 뒤쪽 가운데(각도 0)부터 차례로 놓는다. 팀장이 그 자리(상석)에 앉고 나머지는 방 순서대로 앉는다
+function seatAngleOf(rooms: Room[], index: number) {
+  const chairs = Math.max(6, rooms.length);
+  const seat = (order: number) => Math.floor((order * chairs) / rooms.length);
+  const head = Math.max(0, rooms.findIndex((room) => room.member.is_leader));
+  return ((seat(index) - seat(head)) / chairs) * Math.PI * 2;
+}
+
 // ───────────────────────── 움직임: 바깥 ↔ 내 방 ↔ 회의실 ─────────────────────────
 
 type Point = { angle: number; radius: number };
 type Place = "out" | "desk" | "meeting";
-type Worker = Pose & Point & { path: Point[]; place: Place };
+type Worker = Pose & Point & { path: Point[]; place: Place; lost?: boolean }; // lost: 끌려가 내려진 뒤 아직 돌아갈 길을 정하지 않음
 
 function placeOf(member: WorkspaceMember): Place {
   return !member.is_online ? "out" : member.in_meeting ? "meeting" : "desk";
@@ -81,6 +92,58 @@ function pathFromHub(room: Room, seatAngle: number, place: Place): Point[] {
     { angle: seatAngle, radius: SEAT_RADIUS + 0.5 },
     { angle: seatAngle, radius: SEAT_RADIUS },
   ];
+}
+
+// 내려진 자리에서 원래 자리로 돌아가는 길. 그 방의 문으로 나와 복도를 따라간다
+function pathBack(worker: Worker, rooms: Room[], own: Room, seatAngle: number, place: Place): Point[] {
+  const { angle, radius } = worker;
+  const gap = (to: number) => Math.abs(Math.atan2(Math.sin(to - angle), Math.cos(to - angle)));
+  const inMeeting = radius < MEETING_RADIUS;
+  if (inMeeting && place === "meeting") return [{ angle, radius: SEAT_RADIUS + 0.5 }, ...pathFromHub(own, seatAngle, place).slice(3)];
+  const here = rooms.reduce((best, room) => (gap(room.angle) - room.half < gap(best.angle) - best.half ? room : best));
+  if (radius > ROOM_INNER && here === own && place === "desk") return [{ angle: own.door, radius }, { angle: own.door, radius: DESK_RADIUS + CHAIR_BACK }, ...pathFromHub(own, seatAngle, place)];
+
+  const exit = inMeeting ? rooms.reduce((best, room) => (gap(room.entrance) < gap(best.entrance) ? room : best)).entrance : radius > ROOM_INNER ? here.door : angle;
+  const toCorridor = [{ angle: exit, radius: inMeeting ? SEAT_RADIUS + 0.5 : radius }, { angle: exit, radius: CORRIDOR }];
+  const rest = pathFromHub(own, seatAngle, place);
+  if (place === "meeting") return [...toCorridor, ...rest.slice(1)];
+  return [...toCorridor, { angle: own.door, radius: CORRIDOR }, { angle: own.door, radius: DESK_RADIUS + CHAIR_BACK }, ...rest];
+}
+
+// 끌 수 있는 범위: 원탁 위와 바깥벽은 피한다. 위에서 내려다보는 화면이라 항상 조금 들고 다닌다
+const TABLE_EDGE = 1.75;
+const FLOOR_EDGE = 11.5;
+const WORKSPACE_AREA: DragArea<Worker> = {
+  carry: 1.4,
+  settle(x, z) {
+    const radius = Math.hypot(x, z) || 0.01;
+    const scale = THREE.MathUtils.clamp(radius, TABLE_EDGE, FLOOR_EDGE) / radius;
+    return { x: x * scale, z: z * scale };
+  },
+  keep: (x, z) => ({ x, z }),
+  land(worker) {
+    worker.angle = Math.atan2(worker.x, -worker.z);
+    worker.radius = Math.max(TABLE_EDGE, Math.hypot(worker.x, worker.z));
+    worker.path = [];
+    worker.lost = true;
+  },
+};
+
+// 주인이 옮긴 캐릭터를 팀원 화면에서 똑같이 다시 보여 준다. 화면을 열기 전에 옮긴 것은 건너뛴다
+function MoveReplay({ moves, workersRef }: { moves: WorkspaceMove[]; workersRef: RefObject<Map<number, Worker>> }) {
+  const lastId = useRef<number | null>(null);
+  useEffect(() => {
+    const seen = lastId.current;
+    lastId.current = Math.max(seen ?? 0, ...moves.map((move) => move.id));
+    if (seen === null) return;
+    for (const { id, member_id, x, z, height } of moves) {
+      const worker = workersRef.current.get(member_id);
+      if (id <= seen || !worker || worker.hidden) continue;
+      worker.heading = 0;
+      worker.drag = { phase: "held", x, z, y: height, velocity: 0, until: 0, replay: true };
+    }
+  }, [moves, workersRef]);
+  return null;
 }
 
 function walk(worker: Worker, delta: number) {
@@ -107,19 +170,24 @@ function walk(worker: Worker, delta: number) {
 function Crew({ rooms, animate, workersRef }: { rooms: Room[]; animate: boolean; workersRef: RefObject<Map<number, Worker>> }) {
   useFrame((_, delta) => {
     const workers = workersRef.current;
-    const chairs = Math.max(6, rooms.length);
     rooms.forEach((room, index) => {
       const place = placeOf(room.member);
-      const seatAngle = rooms[0].angle + (Math.floor((index * chairs) / rooms.length) / chairs) * Math.PI * 2;
+      const seatAngle = seatAngleOf(rooms, index);
       let worker = workers.get(room.member.id);
 
       // 화면을 처음 열었거나 움직임을 끈 상태면 걷지 않고 바로 그 자리에 둔다
-      if (!worker || (!animate && (worker.place !== place || worker.path.length))) {
+      if (!worker || (!animate && !worker.drag && (worker.lost || worker.place !== place || worker.path.length))) {
         const spot = pathFromHub(room, seatAngle, place).at(-1) ?? { angle: room.angle, radius: DESK_RADIUS };
         worker = { ...spot, ...toXZ(spot.angle, spot.radius), heading: -spot.angle, mode: "work", speed: 1.8 + (index % 3) * 0.15, path: [], place };
         workers.set(room.member.id, worker);
       }
 
+      if (worker.drag) return; // 끄는 동안에는 DragControl이 움직인다
+      if (worker.lost) {
+        worker.path = pathBack(worker, rooms, room, seatAngle, place);
+        worker.place = place;
+        worker.lost = false;
+      }
       // 걷는 중에는 끝까지 간 다음에 다시 정한다
       if (!worker.path.length && worker.place !== place) {
         const back = pathFromHub(room, seatAngle, worker.place).slice(0, -1).reverse();
@@ -226,18 +294,17 @@ function GlassArc({ radius, angle, half, height, color }: { radius: number; angl
 const WALL_HEIGHT = 1.3;
 const DOOR_WIDTH = 1.3;
 
-// 문을 비운 부채꼴 벽 + 여닫이문. 방 주인이 가까이 오면 문이 열린다
+// 문을 비운 부채꼴 벽 + 여닫이문. 누가 걸어서 가까이 오면 문이 열린다
 function WallWithDoor({ room, radius, workersRef }: { room: Room; radius: number; workersRef: RefObject<Map<number, Worker>> }) {
   const hinge = useRef<THREE.Group>(null);
-  const { member, color, angle, half, door } = room;
+  const { color, angle, half, door } = room;
   const doorHalf = DOOR_WIDTH / 2 / radius;
   const doorway = toXZ(door, radius);
   const edge = toXZ(door - doorHalf, radius);
 
   useFrame((_, delta) => {
-    const worker = workersRef.current.get(member.id);
-    if (!hinge.current || !worker) return;
-    const near = worker.path.length > 0 && Math.hypot(worker.x - doorway.x, worker.z - doorway.z) < 1.6;
+    if (!hinge.current) return;
+    const near = [...workersRef.current.values()].some((worker) => worker.path.length > 0 && !worker.drag && Math.hypot(worker.x - doorway.x, worker.z - doorway.z) < 1.6);
     hinge.current.rotation.y = THREE.MathUtils.lerp(hinge.current.rotation.y, near ? 1.7 : 0, Math.min(1, delta * 7));
   });
 
@@ -340,16 +407,16 @@ function MeetingRoom({ rooms, animate }: { rooms: Room[]; animate: boolean }) {
         <ringGeometry args={[0.5, 0.56, 64]} />
         <meshBasicMaterial color="#0ea5e9" toneMapped={false} />
       </mesh>
-      <mesh ref={hologram} position={[0, 1.35, 0]}>
-        <icosahedronGeometry args={[0.38, 1]} />
+      <mesh ref={hologram} position={[0, 1.08, 0]}>
+        <icosahedronGeometry args={[0.26, 1]} />
         <meshBasicMaterial color="#7dd3fc" wireframe {...GLOW} opacity={0.8} />
       </mesh>
       {Array.from({ length: chairs }, (_, index) => {
-        const angle = rooms[0].angle + (index / chairs) * Math.PI * 2;
+        const angle = (index / chairs) * Math.PI * 2;
         const { x, z } = toXZ(angle, SEAT_RADIUS);
         return (
           <group key={index} position={[x, 0, z]} rotation={[0, -angle, 0]}>
-            <Chair color="#7dd3fc" />
+            <Chair color={index === 0 ? OWNER_COLOR : "#7dd3fc"} />
           </group>
         );
       })}
@@ -375,8 +442,9 @@ function SignTracker({ rooms, signsRef }: { rooms: Room[]; signsRef: RefObject<(
     signsRef.current.forEach((sign, index) => {
       if (!sign) return;
       const room = rooms[index - 1]; // 0번은 회의실
-      const { x, z } = room ? toXZ(room.angle, ROOM_INNER) : { x: 0, z: 0 };
-      point.set(x, room ? WALL_HEIGHT : 2.5, z).project(camera);
+      // 회의실 표지판은 앞쪽 바닥에 두어 상석에 앉은 사람을 가리지 않는다
+      const { x, z } = room ? toXZ(room.angle, ROOM_INNER) : { x: 0, z: MEETING_RADIUS };
+      point.set(x, room ? WALL_HEIGHT : 0.2, z).project(camera);
       sign.style.transform = `translate(${((point.x + 1) / 2) * size.width}px, ${((1 - point.y) / 2) * size.height}px) translate(-50%, -50%)`;
       sign.style.visibility = point.z < 1 ? "visible" : "hidden";
     });
@@ -391,16 +459,20 @@ export type WorkspaceSceneProps = {
   selectedId: number | null;
   animate: boolean;
   onSelect: (id: number) => void;
+  moves: WorkspaceMove[];
+  onMove?: (move: Omit<WorkspaceMove, "id">) => void; // 주인만: 캐릭터를 끌어 옮긴 뒤 팀원에게 알린다
   onEnterLounge?: () => void; // 없으면 라운지로 가는 문을 그리지 않는다
 };
 
-export default function WorkspaceScene({ members, selectedId, animate, onSelect, onEnterLounge }: WorkspaceSceneProps) {
+export default function WorkspaceScene({ members, selectedId, animate, onSelect, moves, onMove, onEnterLounge }: WorkspaceSceneProps) {
+  const canDrag = Boolean(onMove);
   const rooms = useMemo(() => makeRooms(members), [members]);
   const workers = useRef(new Map<number, Worker>());
   const tags = useRef(new Map<number, HTMLButtonElement>());
   const portalLabel = useRef<HTMLButtonElement>(null);
   const attendees = members.filter((member) => member.in_meeting).length;
   const meetingSign = attendees ? `회의실 · ${attendees}명 회의 중` : "회의실";
+  const { grabRef, draggedRef, grab, select } = useDrag(onSelect);
   const signs = useRef<(HTMLParagraphElement | null)[]>([]);
 
   return (
@@ -432,10 +504,12 @@ export default function WorkspaceScene({ members, selectedId, animate, onSelect,
           <PrivateRoom key={room.member.id} room={room} workersRef={workers} />
         ))}
         <Crew rooms={rooms} animate={animate} workersRef={workers} />
-        {rooms.map(({ member, color }) => (
-          <Character key={member.id} member={member} color={color} selected={member.id === selectedId} animate={animate} walkersRef={workers} onSelect={({ id }) => onSelect(id)} />
+        {rooms.map(({ member }) => (
+          <Character key={member.id} member={member} look={memberLook(member)} selected={member.id === selectedId} animate={animate} walkersRef={workers} onSelect={({ id }) => select(id)} onGrab={canDrag ? grab : undefined} />
         ))}
-        <NameTags members={members} walkersRef={workers} tagsRef={tags} />
+        <DragControl walkersRef={workers} grabRef={grabRef} draggedRef={draggedRef} area={WORKSPACE_AREA} onDrop={(id, drop) => onMove?.({ member_id: id, ...drop })} />
+        {!canDrag && <MoveReplay moves={moves} workersRef={workers} />}
+        <NameTags members={members} ownerId={members.find((member) => member.is_leader)?.id} walkersRef={workers} tagsRef={tags} />
         <SignTracker rooms={rooms} signsRef={signs} />
 
         {/* 라운지와 같은 시점 규칙: 회전 없이 휠 확대·축소만 */}
@@ -456,7 +530,7 @@ export default function WorkspaceScene({ members, selectedId, animate, onSelect,
           </p>
         ))}
         {onEnterLounge && <PortalButton color="#38bdf8" label="라운지로 →" labelRef={portalLabel} onEnter={onEnterLounge} />}
-        <NameButtons members={members.map((member) => ({ ...member, name: displayName(member) }))} selectedId={selectedId} colorOf={(member) => memberColor(member, members)} labelOf={memberStatus} tagsRef={tags} onSelect={onSelect} />
+        <NameButtons members={members.map((member) => ({ ...member, name: displayName(member) }))} selectedId={selectedId} colorOf={(member) => memberColor(member, members)} labelOf={memberStatus} badgeOf={memberRank} tagsRef={tags} onSelect={select} onGrab={canDrag ? grab : undefined} />
       </div>
     </div>
   );

@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Cookie, Depends, HTTPException
 
-from ......use_cases.dtos.workspace_dto import MeetingRequest, MessageRequest, WorkspaceState
+from ......use_cases.dtos.workspace_dto import MeetingRequest, MessageRequest, MoveRequest, WorkspaceState
 from ......use_cases.interactors.workspace_interactor import WorkspaceInteractor
-from ......use_cases.ports.workspace_repository_port import AgentNotAllowedError, NotInMeetingError, UnknownAgentError, WorkspaceError
+from ......use_cases.ports.workspace_repository_port import AgentNotAllowedError, MoveNotAllowedError, NotInMeetingError, UnknownAgentError, WorkspaceError
 from .....outbound.repository.supabase_workspace_repository import SupabaseWorkspaceRepository
 
 # 우리 팀 확인은 main.py에서 라우터를 등록할 때 붙인다
@@ -16,7 +16,7 @@ async def interactor(naebiseo_access: str = Cookie()):
         raise HTTPException(502, str(error)) from error
     except NotInMeetingError as error:
         raise HTTPException(409, str(error)) from error
-    except AgentNotAllowedError as error:
+    except (AgentNotAllowedError, MoveNotAllowedError) as error:
         raise HTTPException(403, str(error)) from error
     except UnknownAgentError as error:
         raise HTTPException(422, str(error)) from error
@@ -31,6 +31,11 @@ async def get_state(workspace: WorkspaceInteractor = Depends(interactor)):
 @router.post("/meeting", response_model=WorkspaceState)
 async def set_meeting(data: MeetingRequest, workspace: WorkspaceInteractor = Depends(interactor)):
     return await workspace.set_meeting(data.joined, data.agent_name)
+
+
+@router.post("/moves", response_model=WorkspaceState)
+async def move_member(data: MoveRequest, workspace: WorkspaceInteractor = Depends(interactor)):
+    return await workspace.move_member(data)
 
 
 @router.post("/messages", response_model=WorkspaceState)

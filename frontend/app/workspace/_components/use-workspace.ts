@@ -26,9 +26,9 @@ export function useWorkspace() {
     return () => window.clearInterval(timer);
   }, [refresh]);
 
-  // 회의 참가·대화: 성공하면 true (응답이 곧 새 상태)
+  // 회의 참가·대화·캐릭터 옮기기: 성공하면 true (응답이 곧 새 상태)
   const send = useCallback(
-    (path: "/workspace/meeting" | "/workspace/messages", body: object) =>
+    (path: "/workspace/meeting" | "/workspace/messages" | "/workspace/moves", body: object) =>
       api<WorkspaceState>(path, body).then(
         (next) => {
           accept(next);

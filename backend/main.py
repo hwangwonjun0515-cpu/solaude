@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from shared.auth.controller.auth_controller import FRONTEND_ORIGINS, require_frontend, require_owner, require_workspace_member
 from shared.auth.controller.auth_controller import router as auth_router
 from spokes.launcher.feature.adapter.inbound.api.v1.router.feature_router import router as feature_router
+from spokes.launcher.lounge.adapter.inbound.api.v1.router.game_lab_router import router as game_lab_router
 from spokes.launcher.lounge.adapter.inbound.api.v1.router.lounge_router import router as lounge_router
 from spokes.launcher.lounge.adapter.inbound.api.v1.router.workspace_router import router as workspace_router
 from spokes.admin.mail.adapter.inbound.api.v1.router.mail_router import router as mail_router
@@ -75,8 +76,9 @@ contact_log: dict[str, list[float]] = {}
 
 # 관리자 메일함(/admin/mail API: 목록·본문·보내기·주소록)은 주인(Supabase users.is_owner)만, 팀원(is_admin)은 403
 app.include_router(mail_router, dependencies=[Depends(require_owner)])
-# 라운지: 주인만 / 작업장: 우리 팀(3팀)만. 그 외는 403
+# 라운지·게임 개발실: 주인만 / 작업장: 우리 팀(3팀)만. 그 외는 403
 app.include_router(lounge_router, dependencies=[Depends(require_owner)])
+app.include_router(game_lab_router, dependencies=[Depends(require_owner)])
 app.include_router(workspace_router, dependencies=[Depends(require_workspace_member)])
 
 

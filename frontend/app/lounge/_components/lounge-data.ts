@@ -13,8 +13,3 @@ export const AVATAR_COLORS = ["#38bdf8", "#4ade80", "#f472b6", "#a78bfa", "#fb92
 export function agentLabel(agent: LoungeAgent) {
   return agent.role ?? "역할 미정";
 }
-
-// 역할이 있는 에이전트는 금색으로 눈에 띄게 한다
-export function agentColor(agent: LoungeAgent) {
-  return agent.role ? "#facc15" : AVATAR_COLORS[agent.id % AVATAR_COLORS.length];
-}

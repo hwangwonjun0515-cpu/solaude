@@ -75,6 +75,7 @@ export function RoomShell({
   scene,
   side,
   bottom,
+  detail,
   animate,
   onAnimate,
 }: {
@@ -87,6 +88,7 @@ export function RoomShell({
   scene: ReactNode;
   side?: ReactNode; // 오른쪽 위
   bottom?: ReactNode; // 오른쪽 아래
+  detail?: ReactNode; // 왼쪽 아래: 고른 캐릭터 정보
   animate: boolean;
   onAnimate: (on: boolean) => void;
 }) {
@@ -154,6 +156,7 @@ export function RoomShell({
 
         {side && <div className={cn(hud, "lg:top-4 lg:right-4 lg:w-56")}>{side}</div>}
         {bottom && <div className={cn(hud, "lg:right-4 lg:bottom-4 lg:w-72")}>{bottom}</div>}
+        {detail && <div className={cn(hud, "lg:bottom-4 lg:left-4 lg:w-56")}>{detail}</div>}
       </div>
     </div>
   );

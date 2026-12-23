@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from ..dtos.workspace_dto import WorkspaceState
+from ..dtos.workspace_dto import MoveRequest, WorkspaceState
 
 
 class WorkspaceError(RuntimeError):
@@ -19,6 +19,10 @@ class UnknownAgentError(RuntimeError):
     """라운지에 없는 에이전트를 골랐을 때"""
 
 
+class MoveNotAllowedError(RuntimeError):
+    """주인이 아니거나, 접속 중이 아닌 캐릭터를 옮기려 했을 때"""
+
+
 class WorkspaceRepositoryPort(ABC):
     @abstractmethod
     async def get_state(self) -> WorkspaceState:
@@ -27,6 +31,11 @@ class WorkspaceRepositoryPort(ABC):
     # 접속 중이 아니면 False
     @abstractmethod
     async def set_meeting(self, joined: bool, agent_name: str | None) -> bool:
+        ...
+
+    # 주인이 아니거나 대상이 접속 중인 팀원이 아니면 False
+    @abstractmethod
+    async def move_member(self, move: MoveRequest) -> bool:
         ...
 
     # 회의에 참가 중이 아니면 False

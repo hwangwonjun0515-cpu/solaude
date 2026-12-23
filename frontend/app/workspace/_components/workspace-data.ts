@@ -1,4 +1,5 @@
 import { AVATAR_COLORS, type Avatar } from "@/app/lounge/_components/lounge-data";
+import { ADMIN_COLOR, gearOf, OWNER_COLOR, type RobotLook } from "@/app/lounge/_components/robot-look";
 
 // GET /workspace/state 응답 (backend workspace_dto.py의 WorkspaceState와 같은 모양)
 export type WorkspaceMember = Avatar & {
@@ -19,16 +20,31 @@ export type WorkspaceMessage = {
   is_me: boolean;
 };
 
+// 주인이 캐릭터를 옮긴 기록 한 번: 높이 height에서 (x, z) 자리에 내려놓았다
+export type WorkspaceMove = { id: number; member_id: number; x: number; z: number; height: number };
+
 export type WorkspaceState = {
   members: WorkspaceMember[];
   messages: WorkspaceMessage[]; // 회의에 참가 중일 때만 채워진다
+  moves: WorkspaceMove[]; // 최근 몇 초 동안의 기록만
 };
 
-// 팀장은 금색, 팀원은 순서대로 다른 색
+// 방 색: 팀장은 금색, 팀원은 순서대로 다른 색
 export function memberColor(member: WorkspaceMember, members: WorkspaceMember[]) {
-  if (member.is_leader) return "#facc15";
+  if (member.is_leader) return OWNER_COLOR;
   const order = members.filter((other) => !other.is_leader).findIndex((other) => other.id === member.id);
   return AVATAR_COLORS[order % AVATAR_COLORS.length];
+}
+
+// 팀장(is_leader)은 users.is_owner인 OWNER이고, 나머지 우리 팀원은 모두 ADMIN이다
+export function memberRank(member: WorkspaceMember) {
+  return member.is_leader ? { text: "OWNER", color: OWNER_COLOR } : { text: "ADMIN", color: ADMIN_COLOR };
+}
+
+// OWNER가 에이전트로 회의에 참가하면 그 에이전트의 홀로그램을 함께 띄운다
+export function memberLook(member: WorkspaceMember): RobotLook {
+  if (!member.is_leader) return { kind: "admin", color: ADMIN_COLOR, gear: "manage" };
+  return { kind: "owner", color: OWNER_COLOR, gear: member.agent_name ? gearOf(member.agent_name) : null };
 }
 
 // 에이전트로 참가했으면 "이름(에이전트)"로 보여 준다
