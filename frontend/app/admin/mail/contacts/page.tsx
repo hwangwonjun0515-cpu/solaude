@@ -22,11 +22,11 @@ export default function AdminContactsPage() {
   const router = useRouter();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
 
-  // 메일 화면과 같은 기준: 비로그인 → /login, 관리자 아님 → 홈, 주인 아님 → 사무실 (API도 서버에서 주인만 허용)
+  // 메일 화면과 같은 기준: 비로그인 → /login, 관리자 아님 → 홈, 주인 아님 → 작업장 (API도 서버에서 주인만 허용)
   useEffect(() => {
     if (!email) router.replace("/login");
     else if (!isAdmin) router.replace("/");
-    else if (!isOwner) router.replace("/admin");
+    else if (!isOwner) router.replace("/workspace");
   }, [email, isAdmin, isOwner, router]);
 
   useEffect(() => {

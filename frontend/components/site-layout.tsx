@@ -135,7 +135,8 @@ function PanelMenu({
 // 모든 화면의 공통 틀: 위 네비게이션 + 왼쪽 패널 + 가운데 화면(children) + 오른쪽 패널
 export function SiteLayout({ children }: { children: ReactNode }) {
   const email = useAuthStore((state) => state.email);
-  const isAdmin = useAuthStore((state) => state.isAdmin);
+  const isOwner = useAuthStore((state) => state.isOwner);
+  const isWorkspaceMember = useAuthStore((state) => state.isWorkspaceMember);
   const setUser = useAuthStore((state) => state.setUser);
   const router = useRouter();
   // 오른쪽 패널에서 펼친 메뉴: 한 번에 하나만 펼침 (null이면 모두 접힘)
@@ -207,13 +208,21 @@ export function SiteLayout({ children }: { children: ReactNode }) {
           <Link href="/">Solaude</Link>
         </h1>
 
-        {/* 오른쪽 패널 위 칸: 바로가기 런처(로그인·타이타닉·사주풀이), 로그인 후엔 로그아웃, 관리자는 관리자 화면, 일반 회원은 라운지 버튼도 보임 */}
-        <div className="flex h-10 items-center justify-end gap-2 md:justify-center">
+        {/* 오른쪽 패널 위 칸: 바로가기 런처(로그인·타이타닉·사주풀이), 로그인 후엔 로그아웃, 주인은 라운지, 우리 팀은 작업장 버튼도 보임 */}
+        {/* 로그인하면 버튼이 칸보다 넓어지므로 오른쪽 끝에 맞춰 화면 밖으로 밀리지 않게 함 */}
+        <div className={cn("flex h-10 items-center justify-end gap-2", !email && "md:justify-center")}>
           {email && (
             <>
-              <Button asChild variant="outline" size="sm">
-                {isAdmin ? <Link href="/admin">관리자</Link> : <Link href="/lounge">라운지</Link>}
-              </Button>
+              {isOwner && (
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/lounge">라운지</Link>
+                </Button>
+              )}
+              {isWorkspaceMember && (
+                <Button asChild variant="outline" size="sm">
+                  <Link href="/workspace">작업장</Link>
+                </Button>
+              )}
               <Button variant="outline" size="sm" onClick={logout} disabled={loggingOut}>
                 {loggingOut ? "로그아웃 중…" : "로그아웃"}
               </Button>

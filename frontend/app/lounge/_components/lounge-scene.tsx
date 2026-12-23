@@ -7,25 +7,31 @@ import * as THREE from "three";
 
 import { cn } from "cn";
 
-import { Ceiling, CityAndWalls, Floor, GLOW, Globe, Platform } from "@/app/admin/_components/office/office-scene";
-import { teamColor, teamLabel, type LoungeMember } from "./lounge-data";
+import { Ceiling, CityAndWalls, Floor, GLOW, Globe, Platform } from "./space";
+import { agentColor, agentLabel, type Avatar, type LoungeAgent } from "./lounge-data";
 
 // ───────────────────────── 캐릭터 움직임 ─────────────────────────
 
-type Mode = "walk" | "rest" | "dance" | "wave" | "chat";
+// work·meet(의자에 앉기)는 작업장에서만 쓴다
+type Mode = "walk" | "rest" | "dance" | "wave" | "chat" | "work" | "meet";
+
+// 캐릭터를 그리는 데 필요한 값 (작업장 장면도 이 모양으로 넘긴다)
+export type Pose = {
+  x: number;
+  z: number;
+  heading: number; // 바라보는 방향
+  mode: Mode;
+  speed: number;
+  hidden?: boolean; // 자리에 없어 그리지 않음
+};
 
 // 위치는 가운데 지구본을 도는 각도·반지름으로 다룬다: 각도와 반지름만 바꾸면 받침대를 뚫고 지나갈 수 없다
-type Walker = {
+type Walker = Pose & {
   angle: number;
   radius: number;
   targetAngle: number;
   targetRadius: number;
-  speed: number;
-  heading: number; // 바라보는 방향
-  mode: Mode;
   until: number; // 이 시각이 지나면 다음 행동을 고른다
-  x: number;
-  z: number;
 };
 
 type Walkers = Map<number, Walker>;
@@ -34,7 +40,7 @@ const MIN_RADIUS = 4.7;
 const MAX_RADIUS = 8.8;
 const CHAT_DISTANCE = 2.2;
 const PERSONAL_SPACE = 1.2;
-const EMOTE: Record<Mode, string> = { walk: "", rest: "☕", dance: "🎵", wave: "👋", chat: "💬" };
+const EMOTE: Record<Mode, string> = { walk: "", rest: "☕", dance: "🎵", wave: "👋", chat: "💬", work: "💻", meet: "💬" };
 
 function between(min: number, max: number) {
   return min + Math.random() * (max - min);
@@ -152,7 +158,7 @@ function Crowd({
   animate,
   walkersRef,
 }: {
-  members: LoungeMember[];
+  members: LoungeAgent[];
   selectedId: number | null;
   animate: boolean;
   walkersRef: RefObject<Walkers>;
@@ -170,37 +176,40 @@ function Crowd({
 
 // ───────────────────────── 캐릭터 ─────────────────────────
 
-// 사무실 로봇과 같은 모습(흰 몸 + 검은 얼굴판 + 빛나는 눈)에 팔다리를 달아 걷고 춤춘다. 색은 팀, 머리 장식은 사람마다 다르다
-function Character({
+// 로봇 캐릭터(흰 몸 + 검은 얼굴판 + 빛나는 눈)에 팔다리를 달아 걷고 춤춘다. 색과 머리 장식은 사람마다 다르다
+export function Character({
   member,
+  color,
   selected,
   animate,
   walkersRef,
   onSelect,
 }: {
-  member: LoungeMember;
+  member: Avatar;
+  color: string;
   selected: boolean;
   animate: boolean;
-  walkersRef: RefObject<Walkers>;
-  onSelect: (member: LoungeMember) => void;
+  walkersRef: RefObject<Map<number, Pose>>;
+  onSelect: (member: Avatar) => void;
 }) {
   const root = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
   const arms = useRef<(THREE.Group | null)[]>([]);
   const legs = useRef<(THREE.Group | null)[]>([]);
-  const color = teamColor(member.team);
 
   useFrame(({ clock }, delta) => {
     const walker = walkersRef.current.get(member.id);
-    if (!walker || !root.current || !body.current) return;
+    if (!root.current || !body.current) return;
+    root.current.visible = Boolean(walker && !walker.hidden);
+    if (!walker) return;
     root.current.position.set(walker.x, 0, walker.z);
-    if (!animate) return;
 
     // 가까운 쪽으로 부드럽게 돌아본다
     const turn = walker.heading - root.current.rotation.y;
-    root.current.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, delta * 7);
+    root.current.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * (animate ? Math.min(1, delta * 7) : 1);
 
-    const time = clock.elapsedTime + member.id * 1.3;
+    // 움직임을 끄면 시간을 멈춰 지금 행동의 자세만 보여 준다
+    const time = (animate ? clock.elapsedTime : 0) + member.id * 1.3;
     const { mode } = walker;
     const step = Math.sin(time * 8 * walker.speed);
     const beat = Math.sin(time * 7);
@@ -223,8 +232,15 @@ function Character({
     } else if (mode === "chat") {
       armX = [-0.5 - Math.sin(time * 3) * 0.3, -0.3 - Math.sin(time * 2.3) * 0.3];
       sway = Math.sin(time * 2) * 0.04;
+    } else if (mode === "work") {
+      armX = [-1.15 + Math.sin(time * 11) * 0.08, -1.15 - Math.sin(time * 11) * 0.08];
+      legX = [-1.45, -1.45];
+    } else if (mode === "meet") {
+      armX = [-0.8 - Math.sin(time * 3) * 0.35, -0.8];
+      sway = Math.sin(time * 2) * 0.04;
+      legX = [-1.45, -1.45];
     }
-    const ease = Math.min(1, delta * 12);
+    const ease = animate ? Math.min(1, delta * 12) : 1;
     body.current.position.y = THREE.MathUtils.lerp(body.current.position.y, lift, ease);
     body.current.rotation.z = THREE.MathUtils.lerp(body.current.rotation.z, sway, ease);
     for (const side of [0, 1]) {
@@ -243,6 +259,7 @@ function Character({
       ref={root}
       onClick={(event) => {
         event.stopPropagation();
+        document.body.style.cursor = ""; // 다른 화면으로 이동해도 손가락 모양이 남지 않게
         onSelect(member);
       }}
       onPointerOver={(event) => {
@@ -276,7 +293,7 @@ function Character({
           <capsuleGeometry args={[0.23, 0.24, 8, 24]} />
           <meshStandardMaterial color="#e2e8f0" metalness={0.35} roughness={0.25} />
         </mesh>
-        {/* 팀 색 띠 */}
+        {/* 색 띠 */}
         <mesh position={[0, 0.72, 0]}>
           <cylinderGeometry args={[0.238, 0.238, 0.09, 32, 1, true]} />
           <meshBasicMaterial color={color} toneMapped={false} />
@@ -378,7 +395,7 @@ function HeadGear({ kind, color }: { kind: number; color: string }) {
 
 // ───────────────────────── 라운지 가구 (캐릭터가 다니지 않는 바깥쪽 벽 앞) ─────────────────────────
 
-function Sofa({ color }: { color: string }) {
+export function Sofa({ color }: { color: string }) {
   return (
     <group>
       <mesh castShadow receiveShadow position={[0, 0.32, 0]}>
@@ -445,7 +462,7 @@ function CafeBar({ color }: { color: string }) {
   );
 }
 
-function Plant() {
+export function Plant() {
   return (
     <group>
       <mesh castShadow position={[0, 0.3, 0]}>
@@ -472,7 +489,6 @@ const FURNITURE = [
   { angle: 0.22, item: <Sofa color="#4ade80" /> },
   { angle: 0.48, item: <Plant /> },
   { angle: 0.74, item: <CafeBar color="#22d3ee" /> },
-  { angle: 1.02, item: <Plant /> },
   { angle: 1.3, item: <Sofa color="#a78bfa" /> },
 ];
 
@@ -484,18 +500,90 @@ function Furniture() {
   ));
 }
 
+// 라운지와 작업장을 잇는 문: 문이나 이름표를 누르면 이동한다
+export function Portal({
+  angle,
+  radius,
+  color,
+  labelRef,
+  onEnter,
+}: {
+  angle: number;
+  radius: number;
+  color: string;
+  labelRef: RefObject<HTMLButtonElement | null>;
+  onEnter: () => void;
+}) {
+  const pointRef = useRef(new THREE.Vector3());
+  useFrame(({ camera, size }) => {
+    const label = labelRef.current;
+    if (!label) return;
+    const point = pointRef.current.set(Math.sin(angle) * radius, 3.2, -Math.cos(angle) * radius).project(camera);
+    label.style.transform = `translate(${((point.x + 1) / 2) * size.width}px, ${((1 - point.y) / 2) * size.height}px) translate(-50%, -50%)`;
+    label.style.visibility = point.z < 1 ? "visible" : "hidden";
+  });
+  return (
+    <group position={[Math.sin(angle) * radius, 0, -Math.cos(angle) * radius]} rotation={[0, -angle, 0]}>
+      <group
+        onClick={(event) => {
+          event.stopPropagation();
+          document.body.style.cursor = "";
+          onEnter();
+        }}
+        onPointerOver={(event) => {
+          event.stopPropagation();
+          document.body.style.cursor = "pointer";
+        }}
+        onPointerOut={() => {
+          document.body.style.cursor = "";
+        }}
+      >
+        {[-0.85, 0.85].map((x) => (
+          <mesh key={x} castShadow position={[x, 1.3, 0]}>
+            <boxGeometry args={[0.16, 2.6, 0.24]} />
+            <meshStandardMaterial color="#1e293b" metalness={0.8} roughness={0.3} emissive={color} emissiveIntensity={0.5} />
+          </mesh>
+        ))}
+        <mesh castShadow position={[0, 2.66, 0]}>
+          <boxGeometry args={[1.86, 0.16, 0.24]} />
+          <meshStandardMaterial color="#1e293b" metalness={0.8} roughness={0.3} emissive={color} emissiveIntensity={0.5} />
+        </mesh>
+        <mesh position={[0, 1.3, 0]}>
+          <planeGeometry args={[1.54, 2.56]} />
+          <meshBasicMaterial color={color} {...GLOW} opacity={0.45} side={THREE.DoubleSide} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+// 문 위 이름표: 위치는 Portal이 매 프레임 옮긴다
+export function PortalButton({ color, label, labelRef, onEnter }: { color: string; label: string; labelRef: RefObject<HTMLButtonElement | null>; onEnter: () => void }) {
+  return (
+    <button
+      ref={labelRef}
+      type="button"
+      onClick={onEnter}
+      className="pointer-events-auto absolute top-0 left-0 w-max rounded-lg border bg-slate-950/80 px-3 py-1 text-sm font-bold whitespace-nowrap text-white will-change-transform hover:brightness-125 focus-visible:outline-2 focus-visible:outline-cyan-300"
+      style={{ borderColor: color, visibility: "hidden", zIndex: 1001 }}
+    >
+      {label}
+    </button>
+  );
+}
+
 // ───────────────────────── 이름표 ─────────────────────────
 
 const LABEL_HEIGHT = 1.95;
 
 // 매 프레임 머리 위 3D 위치를 화면 좌표로 바꿔 이름표를 옮기고, 지금 하는 행동을 이모지로 보여 준다
-function NameTags({
+export function NameTags({
   members,
   walkersRef,
   tagsRef,
 }: {
-  members: LoungeMember[];
-  walkersRef: RefObject<Walkers>;
+  members: Avatar[];
+  walkersRef: RefObject<Map<number, Pose>>;
   tagsRef: RefObject<Map<number, HTMLButtonElement>>;
 }) {
   const pointRef = useRef(new THREE.Vector3());
@@ -504,7 +592,11 @@ function NameTags({
     for (const { id } of members) {
       const walker = walkersRef.current.get(id);
       const tag = tagsRef.current.get(id);
-      if (!walker || !tag) continue;
+      if (!tag) continue;
+      if (!walker || walker.hidden) {
+        tag.style.visibility = "hidden";
+        continue;
+      }
       point.set(walker.x, LABEL_HEIGHT, walker.z);
       const away = camera.position.distanceTo(point);
       point.project(camera);
@@ -524,15 +616,17 @@ function NameTags({
 // ───────────────────────── 장면 전체 ─────────────────────────
 
 export type LoungeSceneProps = {
-  members: LoungeMember[];
+  members: LoungeAgent[];
   selectedId: number | null;
   animate: boolean;
-  onSelect: (member: LoungeMember) => void;
+  onSelect: (id: number) => void;
+  onEnterWorkspace: () => void;
 };
 
-export default function LoungeScene({ members, selectedId, animate, onSelect }: LoungeSceneProps) {
+export default function LoungeScene({ members, selectedId, animate, onSelect, onEnterWorkspace }: LoungeSceneProps) {
   const walkers = useRef<Walkers>(new Map());
   const tags = useRef(new Map<number, HTMLButtonElement>());
+  const portalLabel = useRef<HTMLButtonElement>(null);
 
   return (
     <div className="relative size-full">
@@ -560,39 +654,60 @@ export default function LoungeScene({ members, selectedId, animate, onSelect }: 
         <Platform animate={animate} />
         <Globe animate={animate} />
         <Furniture />
+        <Portal angle={1.02} radius={12.2} color="#facc15" labelRef={portalLabel} onEnter={onEnterWorkspace} />
         <Crowd members={members} selectedId={selectedId} animate={animate} walkersRef={walkers} />
         {members.map((member) => (
-          <Character key={member.id} member={member} selected={member.id === selectedId} animate={animate} walkersRef={walkers} onSelect={onSelect} />
+          <Character key={member.id} member={member} color={agentColor(member)} selected={member.id === selectedId} animate={animate} walkersRef={walkers} onSelect={({ id }) => onSelect(id)} />
         ))}
         <NameTags members={members} walkersRef={walkers} tagsRef={tags} />
 
-        {/* 사무실과 같은 시점 규칙: 회전 없이 휠 확대·축소만 */}
+        {/* 시점은 정면으로 고정: 회전 없이 휠 확대·축소만 */}
         <OrbitControls makeDefault enableRotate={false} enablePan={false} enableDamping dampingFactor={0.06} minDistance={9} maxDistance={24} target={[0, 2.4, 0]} />
       </Canvas>
 
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        {members.map((member) => (
-          <button
-            key={member.id}
-            ref={(element) => {
-              if (element) tags.current.set(member.id, element);
-              else tags.current.delete(member.id);
-            }}
-            type="button"
-            onClick={() => onSelect(member)}
-            aria-label={`${member.name} (${teamLabel(member)}) 정보 보기`}
-            className={cn(
-              "pointer-events-auto absolute top-0 left-0 flex w-max items-center gap-1.5 rounded-full border bg-slate-950/75 px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-slate-100 backdrop-blur-sm will-change-transform hover:brightness-125 focus-visible:outline-2 focus-visible:outline-cyan-300",
-              member.id === selectedId ? "border-cyan-200" : "border-sky-300/50",
-            )}
-            style={{ visibility: "hidden" }}
-          >
-            <span className="size-2 rounded-full" style={{ backgroundColor: teamColor(member.team), boxShadow: `0 0 6px ${teamColor(member.team)}` }} aria-hidden />
-            {member.name}
-            <span aria-hidden />
-          </button>
-        ))}
+        <PortalButton color="#facc15" label="작업장으로 →" labelRef={portalLabel} onEnter={onEnterWorkspace} />
+        <NameButtons members={members} selectedId={selectedId} colorOf={agentColor} labelOf={agentLabel} tagsRef={tags} onSelect={onSelect} />
       </div>
     </div>
   );
+}
+
+// 이름표 버튼: 위치는 NameTags가 매 프레임 옮긴다
+export function NameButtons<T extends Avatar>({
+  members,
+  selectedId,
+  colorOf,
+  labelOf,
+  tagsRef,
+  onSelect,
+}: {
+  members: T[];
+  selectedId: number | null;
+  colorOf: (member: T) => string;
+  labelOf: (member: T) => string;
+  tagsRef: RefObject<Map<number, HTMLButtonElement>>;
+  onSelect: (id: number) => void;
+}) {
+  return members.map((member) => (
+    <button
+      key={member.id}
+      ref={(element) => {
+        if (element) tagsRef.current.set(member.id, element);
+        else tagsRef.current.delete(member.id);
+      }}
+      type="button"
+      onClick={() => onSelect(member.id)}
+      aria-label={`${member.name} (${labelOf(member)})`}
+      className={cn(
+        "pointer-events-auto absolute top-0 left-0 flex w-max items-center gap-1.5 rounded-full border bg-slate-950/75 px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-slate-100 backdrop-blur-sm will-change-transform hover:brightness-125 focus-visible:outline-2 focus-visible:outline-cyan-300",
+        member.id === selectedId ? "border-cyan-200" : "border-sky-300/50",
+      )}
+      style={{ visibility: "hidden" }}
+    >
+      <span className="size-2 rounded-full" style={{ backgroundColor: colorOf(member), boxShadow: `0 0 6px ${colorOf(member)}` }} aria-hidden />
+      {member.name}
+      <span aria-hidden />
+    </button>
+  ));
 }

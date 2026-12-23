@@ -1,24 +1,20 @@
-// GET /lounge/members 응답 (backend lounge_dto.py의 LoungeMember와 같은 모양)
-export type LoungeMember = {
-  id: number;
-  name: string;
-  team: string | null;
+// 캐릭터 한 명을 그리는 데 필요한 값 (라운지 에이전트·작업장 팀원 공통)
+export type Avatar = { id: number; name: string };
+
+// GET /lounge/agents 응답 (backend lounge_dto.py의 LoungeAgent와 같은 모양)
+// role이 null이면 아직 역할을 정하지 않은 에이전트
+export type LoungeAgent = Avatar & {
+  role: string | null;
+  path: string | null;
 };
 
-const TEAM_COLORS = ["#a78bfa", "#fb923c", "#4ade80", "#38bdf8", "#f472b6", "#fde047"];
+export const AVATAR_COLORS = ["#38bdf8", "#4ade80", "#f472b6", "#a78bfa", "#fb923c", "#22d3ee"];
 
-export function teamLabel(member: LoungeMember) {
-  return member.team ?? "팀 없음";
+export function agentLabel(agent: LoungeAgent) {
+  return agent.role ?? "역할 미정";
 }
 
-// 팀 이름의 숫자로 색을 고른다: 같은 팀은 항상 같은 색
-export function teamColor(team: string | null) {
-  return TEAM_COLORS[Number.parseInt(team ?? "", 10) % TEAM_COLORS.length] ?? "#7dd3fc";
-}
-
-// 팀별 인원 (팀 이름 순)
-export function teamCounts(members: LoungeMember[]) {
-  const counts = new Map<string | null, number>();
-  for (const { team } of members) counts.set(team, (counts.get(team) ?? 0) + 1);
-  return [...counts].map(([team, count]) => ({ team, count })).sort((a, b) => (a.team ?? "힣").localeCompare(b.team ?? "힣", "ko"));
+// 역할이 있는 에이전트는 금색으로 눈에 띄게 한다
+export function agentColor(agent: LoungeAgent) {
+  return agent.role ? "#facc15" : AVATAR_COLORS[agent.id % AVATAR_COLORS.length];
 }

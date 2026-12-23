@@ -10,7 +10,7 @@ import { api } from "@/lib/api";
 import { LOGGED_OUT, useAuthStore } from "@/stores/auth-store";
 import type { MeResponse } from "@/stores/auth-store";
 
-// 로그인 화면: 이미 로그인했으면 관리자는 /admin, 일반 회원은 라운지(/lounge)로 보냄
+// 로그인 화면: 이미 로그인했으면 주인은 라운지(/lounge), 우리 팀은 작업장(/workspace), 일반 회원은 홈(/)으로 보냄
 export default function LoginPage({
   searchParams,
 }: {
@@ -19,14 +19,15 @@ export default function LoginPage({
   // 구글 로그인에 실패하면 백엔드가 /login?error=google 로 돌려보낸다
   const { error } = use(searchParams);
   const email = useAuthStore((state) => state.email);
-  const isAdmin = useAuthStore((state) => state.isAdmin);
+  const isOwner = useAuthStore((state) => state.isOwner);
+  const isWorkspaceMember = useAuthStore((state) => state.isWorkspaceMember);
   const setUser = useAuthStore((state) => state.setUser);
   const router = useRouter();
   useEffect(() => {
-    if (email) router.replace(isAdmin ? "/admin" : "/lounge");
-  }, [email, isAdmin, router]);
+    if (email) router.replace(isOwner ? "/lounge" : isWorkspaceMember ? "/workspace" : "/");
+  }, [email, isOwner, isWorkspaceMember, router]);
 
-  // 관리자 여부는 /login 응답에 없어서, 로그인 직후 /me로 다시 받아 온다
+  // 우리 팀 여부는 /login 응답에 없어서, 로그인 직후 /me로 다시 받아 온다
   function loadUser() {
     api<MeResponse>("/me").then(setUser, () => setUser(LOGGED_OUT));
   }

@@ -12,19 +12,19 @@ import { MailList } from "./_components/mail-list";
 
 type View = "list" | "write";
 
-// 메일 관리 화면: 사무실의 "메일 관리자" 카드를 누르면 오는 곳. 기본은 [메일 목록], [메일 쓰기]를 누르면 아래가 쓰기 화면으로 바뀐다
+// 메일 관리 화면: 라운지의 "메일 관리자" 캐릭터를 누르면 오는 곳. 기본은 [메일 목록], [메일 쓰기]를 누르면 아래가 쓰기 화면으로 바뀐다
 export default function AdminMailPage() {
   const email = useAuthStore((state) => state.email);
   const isAdmin = useAuthStore((state) => state.isAdmin);
   const isOwner = useAuthStore((state) => state.isOwner);
   const router = useRouter();
   const [view, setView] = useState<View>("list");
-  // 로그인하지 않았으면 /login, 관리자가 아니면 홈(/), 팀원이지만 주인이 아니면 사무실(/admin)로 보냄
+  // 로그인하지 않았으면 /login, 관리자가 아니면 홈(/), 팀원이지만 주인이 아니면 작업장(/workspace)으로 보냄
   // (메일 API도 서버에서 주인이 아니면 403으로 막는다)
   useEffect(() => {
     if (!email) router.replace("/login");
     else if (!isAdmin) router.replace("/");
-    else if (!isOwner) router.replace("/admin");
+    else if (!isOwner) router.replace("/workspace");
   }, [email, isAdmin, isOwner, router]);
 
   if (!email || !isOwner) return null;
@@ -60,9 +60,9 @@ export default function AdminMailPage() {
           </Link>
         </Button>
         <Button variant="ghost" size="sm" className="ml-auto" asChild>
-          <Link href="/admin">
+          <Link href="/lounge">
             <ArrowLeft aria-hidden />
-            사무실로 돌아가기
+            라운지로 돌아가기
           </Link>
         </Button>
       </header>

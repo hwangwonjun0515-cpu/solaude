@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuthStore } from "@/stores/auth-store";
 
-// 사주 관리 화면: 사무실의 "saju" 캐릭터를 누르면 오는 곳. 사주풀이 기능이 생기면 여기서 관리한다
+// 사주 관리 화면: 라운지의 "saju" 캐릭터를 누르면 오는 곳. 사주풀이 기능이 생기면 여기서 관리한다
 export default function AdminSajuPage() {
   const email = useAuthStore((state) => state.email);
   const isAdmin = useAuthStore((state) => state.isAdmin);
@@ -32,9 +32,9 @@ export default function AdminSajuPage() {
           사주 관리
         </h1>
         <Button variant="ghost" size="sm" className="ml-auto" asChild>
-          <Link href="/admin">
+          <Link href="/lounge">
             <ArrowLeft aria-hidden />
-            사무실로 돌아가기
+            라운지로 돌아가기
           </Link>
         </Button>
       </header>

@@ -23,13 +23,23 @@ async def current_user(naebiseo_access: str | None = Cookie(default=None)):
     return await auth_service.current_user(naebiseo_access)
 
 
-# 메일함(/admin/mail) 전용: Supabase users.is_owner가 true인 계정만 통과한다
+# 메일함(/admin/mail)·라운지(/lounge) 전용: Supabase users.is_owner가 true인 계정만 통과한다
 async def require_owner(request: Request, naebiseo_access: str | None = Cookie(default=None)):
     if request.method != "GET":
         require_frontend(request)
     user = await current_user(naebiseo_access)
     if not (await auth_service.roles(user.get("email"), naebiseo_access))["is_owner"]:
-        raise HTTPException(403, "메일함은 주인 계정만 사용할 수 있습니다.")
+        raise HTTPException(403, "주인 계정만 사용할 수 있습니다.")
+    return user
+
+
+# 작업장(/workspace) 전용: 우리 팀(WORKSPACE_TEAM) 계정만 통과한다
+async def require_workspace_member(request: Request, naebiseo_access: str | None = Cookie(default=None)):
+    if request.method != "GET":
+        require_frontend(request)
+    user = await current_user(naebiseo_access)
+    if not (await auth_service.roles(user.get("email"), naebiseo_access))["is_workspace_member"]:
+        raise HTTPException(403, "우리 팀만 사용할 수 있습니다.")
     return user
 
 
@@ -90,7 +100,7 @@ async def google_callback(
     session = await auth_service.google_session(code, naebiseo_pkce)
     if session is None:
         return response
-    # 로그인 화면이 권한에 맞는 곳으로 보낸다: 관리자는 /admin, 일반 회원은 /lounge
+    # 로그인 화면이 권한에 맞는 곳으로 보낸다: 주인은 /lounge, 우리 팀은 /workspace, 나머지는 홈
     response.headers["location"] = f"{origin}/login"
     set_session_cookie(response, session, secure)
     return response
@@ -99,22 +109,26 @@ async def google_callback(
 @router.get("/me", response_model=MeResponse)
 async def me(naebiseo_access: str | None = Cookie(default=None)):
     # 비로그인(쿠키 없음·만료)은 오류가 아니라 정상 상태라 401 대신 200 {"email": null}로 알린다
-    # is_admin·is_owner는 화면 표시용이다. 메일 API는 require_owner가 서버에서 따로 막는다
+    # 권한 값은 화면 표시용이다. 메일·라운지는 require_owner, 작업장은 require_workspace_member가 서버에서 따로 막는다
     if not naebiseo_access:
-        return MeResponse(email=None, is_admin=False, is_owner=False)
+        return MeResponse(email=None, is_admin=False, is_owner=False, is_workspace_member=False)
     try:
         user = await auth_service.current_user(naebiseo_access)
     except HTTPException as error:
         if error.status_code != 401:
             raise
-        return MeResponse(email=None, is_admin=False, is_owner=False)
+        return MeResponse(email=None, is_admin=False, is_owner=False, is_workspace_member=False)
     email = user["email"]
-    return MeResponse(email=email, **await auth_service.roles(email, naebiseo_access))
+    roles = await auth_service.roles(email, naebiseo_access)
+    if roles["is_workspace_member"]:
+        await auth_service.enter_workspace(naebiseo_access)
+    return MeResponse(email=email, **roles)
 
 
 @router.post("/logout", dependencies=[Depends(require_frontend)])
 async def logout(request: Request, response: Response, naebiseo_access: str | None = Cookie(default=None)):
     if naebiseo_access:
+        await auth_service.leave_workspace(naebiseo_access)
         await auth_service.logout(naebiseo_access)
     response.delete_cookie(COOKIE, httponly=True, samesite="lax", secure=is_https(request))
     return {"ok": True}

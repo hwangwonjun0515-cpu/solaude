@@ -12,5 +12,5 @@ class SupabaseLoungeRepository(LoungeRepositoryPort):
     async def list_members(self) -> list[LoungeMember]:
         result = await AuthService().request("GET", "rpc/lounge_members", token=self.token, base="rest/v1")
         if not result.is_success:
-            raise MemberLoadError("라운지 회원을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.")
+            raise MemberLoadError("라운지를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.")
         return [LoungeMember(id=row["id"], name=row["name"], team=row.get("team")) for row in result.json()]
