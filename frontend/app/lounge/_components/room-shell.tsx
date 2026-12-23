@@ -10,7 +10,7 @@ import { cn } from "cn";
 
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Panel, appear, glass, menuItemClass } from "./hud";
+import { CloseButton, Panel, appear, glass, menuItemClass } from "./hud";
 
 export function Loading() {
   return <div className="flex size-full items-center justify-center text-sm text-sky-300/80 motion-safe:animate-pulse">공간을 불러오는 중...</div>;
@@ -85,7 +85,7 @@ export function RoomShell({
   peopleLabel: string;
   people: ReactNode; // 메뉴에서 사람 목록을 눌렀을 때
   scene: ReactNode;
-  side: ReactNode; // 오른쪽 위
+  side?: ReactNode; // 오른쪽 위
   bottom?: ReactNode; // 오른쪽 아래
   animate: boolean;
   onAnimate: (on: boolean) => void;
@@ -96,6 +96,7 @@ export function RoomShell({
     { key: "people", label: peopleLabel, icon: UsersRound },
     { key: "settings", label: "Settings", icon: Settings },
   ];
+  const closeButton = <CloseButton onClose={() => setMenu("home")} />;
   // 넓은 화면: 3D 위에 패널을 겹친다 / 좁은 화면: 3D 아래에 차례로 쌓는다
   const hud = "lg:pointer-events-auto lg:absolute";
 
@@ -140,9 +141,9 @@ export function RoomShell({
 
         <div className={cn(hud, "lg:top-4 lg:left-52 lg:w-56")} key={menu}>
           {menu === "people" ? (
-            <Panel title={peopleLabel.toUpperCase()}>{people}</Panel>
+            <Panel title={peopleLabel.toUpperCase()} badge={closeButton}>{people}</Panel>
           ) : menu === "settings" ? (
-            <Panel title="SETTINGS">
+            <Panel title="SETTINGS" badge={closeButton}>
               <label className="flex items-center justify-between gap-3 text-xs text-slate-200">
                 캐릭터 움직임
                 <Switch checked={animate} onCheckedChange={onAnimate} />
@@ -151,7 +152,7 @@ export function RoomShell({
           ) : null}
         </div>
 
-        <div className={cn(hud, "lg:top-4 lg:right-4 lg:w-56")}>{side}</div>
+        {side && <div className={cn(hud, "lg:top-4 lg:right-4 lg:w-56")}>{side}</div>}
         {bottom && <div className={cn(hud, "lg:right-4 lg:bottom-4 lg:w-72")}>{bottom}</div>}
       </div>
     </div>

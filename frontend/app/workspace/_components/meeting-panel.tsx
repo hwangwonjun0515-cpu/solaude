@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { SubmitEvent } from "react";
-import { LogOut, Send, Users } from "lucide-react";
+import { LogOut, Send, Users, X } from "lucide-react";
 
 import { Panel } from "@/app/lounge/_components/hud";
+import type { LoungeAgent } from "@/app/lounge/_components/lounge-data";
 import { Button } from "@/components/ui/button";
-import type { WorkspaceState } from "./workspace-data";
+import { api } from "@/lib/api";
+import { displayName, type WorkspaceState } from "./workspace-data";
 
 function timeOf(iso: string) {
   return new Date(iso).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
@@ -15,18 +17,22 @@ function timeOf(iso: string) {
 // 회의실: 참가하면 내 아바타가 회의실로 걸어가고, 참가한 사람끼리 대화한다
 export function MeetingPanel({
   state,
+  canPickAgent,
   onMeeting,
   onMessage,
 }: {
   state: WorkspaceState;
-  onMeeting: (joined: boolean) => Promise<boolean>;
+  canPickAgent: boolean; // 주인은 라운지 에이전트 중 한 명을 골라 참가한다
+  onMeeting: (joined: boolean, agentName: string | null) => Promise<boolean>;
   onMessage: (content: string) => Promise<boolean>;
 }) {
   const [text, setText] = useState("");
   const [pending, setPending] = useState(false);
+  const [agents, setAgents] = useState<LoungeAgent[] | null>(null); // 있으면 에이전트 고르는 중
+  const [agentError, setAgentError] = useState("");
   const list = useRef<HTMLUListElement>(null);
   const joined = state.members.some((member) => member.is_me && member.in_meeting);
-  const attendees = state.members.filter((member) => member.in_meeting).map((member) => member.name);
+  const attendees = state.members.filter((member) => member.in_meeting).map(displayName);
   const lastId = state.messages.at(-1)?.id;
 
   // 새 대화가 오면 맨 아래로 내린다
@@ -34,10 +40,26 @@ export function MeetingPanel({
     list.current?.scrollTo({ top: list.current.scrollHeight });
   }, [lastId, joined]);
 
-  async function toggle() {
+  async function changeMeeting(join: boolean, agentName: string | null) {
     setPending(true);
-    await onMeeting(!joined);
+    if (await onMeeting(join, agentName)) setAgents(null);
     setPending(false);
+  }
+
+  async function openAgents() {
+    setPending(true);
+    setAgentError("");
+    try {
+      setAgents((await api<LoungeAgent[]>("/lounge/agents")).filter((agent) => agent.role));
+    } catch (reason) {
+      setAgentError(reason instanceof Error ? reason.message : "에이전트를 불러오지 못했습니다.");
+    }
+    setPending(false);
+  }
+
+  function toggle() {
+    if (!joined && canPickAgent) void openAgents();
+    else void changeMeeting(!joined, null);
   }
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -59,7 +81,7 @@ export function MeetingPanel({
             {state.messages.map((message) => (
               <li key={message.id} className={message.is_me ? "max-w-[85%] self-end text-right" : "max-w-[85%] self-start"}>
                 <span className="text-[10px] text-slate-400">
-                  {message.name} {timeOf(message.created_at)}
+                  {displayName(message)} {timeOf(message.created_at)}
                 </span>
                 <p className={`rounded-lg px-2 py-1 text-left break-words whitespace-pre-wrap ${message.is_me ? "bg-sky-600/60" : "bg-slate-700/70"}`}>{message.content}</p>
               </li>
@@ -80,10 +102,40 @@ export function MeetingPanel({
           </form>
         </>
       )}
-      <Button variant="secondary" size="sm" onClick={toggle} disabled={pending}>
-        {joined ? <LogOut aria-hidden /> : <Users aria-hidden />}
-        {joined ? "회의 나가기" : "회의 참가"}
-      </Button>
+      {agentError && (
+        <p role="alert" className="text-xs text-amber-200">
+          {agentError}
+        </p>
+      )}
+      {!joined && agents ? (
+        <>
+          <p className="text-xs font-semibold text-sky-200">누구로 참가할까요?</p>
+          <ul aria-label="참가할 에이전트" className="grid max-h-56 grid-cols-2 gap-1.5 overflow-y-auto scheme-dark">
+            {agents.map((agent) => (
+              <li key={agent.id}>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => void changeMeeting(true, agent.name)}
+                  className="w-full rounded-lg border border-sky-300/30 px-2 py-1.5 text-left text-xs hover:border-cyan-200 hover:bg-sky-500/20 focus-visible:outline-2 focus-visible:outline-cyan-300 disabled:opacity-50"
+                >
+                  <span className="block truncate font-semibold">{agent.name}</span>
+                  <span className="block truncate text-[10px] text-slate-400">{agent.role}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <Button variant="secondary" size="sm" onClick={() => setAgents(null)} disabled={pending}>
+            <X aria-hidden />
+            취소
+          </Button>
+        </>
+      ) : (
+        <Button variant="secondary" size="sm" onClick={toggle} disabled={pending}>
+          {joined ? <LogOut aria-hidden /> : <Users aria-hidden />}
+          {joined ? "회의 나가기" : "회의 참가"}
+        </Button>
+      )}
     </Panel>
   );
 }

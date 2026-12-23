@@ -7,11 +7,13 @@ export type WorkspaceMember = Avatar & {
   is_me: boolean;
   is_online: boolean;
   in_meeting: boolean;
+  agent_name: string | null; // 라운지 에이전트로 회의에 참가 중이면 그 이름
 };
 
 export type WorkspaceMessage = {
   id: number;
   name: string;
+  agent_name: string | null;
   content: string;
   created_at: string;
   is_me: boolean;
@@ -27,6 +29,11 @@ export function memberColor(member: WorkspaceMember, members: WorkspaceMember[])
   if (member.is_leader) return "#facc15";
   const order = members.filter((other) => !other.is_leader).findIndex((other) => other.id === member.id);
   return AVATAR_COLORS[order % AVATAR_COLORS.length];
+}
+
+// 에이전트로 참가했으면 "이름(에이전트)"로 보여 준다
+export function displayName({ name, agent_name }: { name: string; agent_name: string | null }) {
+  return agent_name ? `${name}(${agent_name})` : name;
 }
 
 export function memberStatus(member: WorkspaceMember) {

@@ -7,7 +7,7 @@ import * as THREE from "three";
 
 import { CityAndWalls, Floor, GLOW } from "@/app/lounge/_components/space";
 import { Character, NameButtons, NameTags, Plant, Portal, PortalButton, Sofa, type Pose } from "@/app/lounge/_components/lounge-scene";
-import { memberColor, memberStatus, type WorkspaceMember } from "./workspace-data";
+import { memberColor, displayName, memberStatus, type WorkspaceMember } from "./workspace-data";
 
 // ───────────────────────── 방 배치 ─────────────────────────
 // 모든 위치는 가운데를 기준으로 한 각도·반지름이다. 각도 0 = 화면 뒤쪽 가운데
@@ -456,7 +456,7 @@ export default function WorkspaceScene({ members, selectedId, animate, onSelect,
           </p>
         ))}
         {onEnterLounge && <PortalButton color="#38bdf8" label="라운지로 →" labelRef={portalLabel} onEnter={onEnterLounge} />}
-        <NameButtons members={members} selectedId={selectedId} colorOf={(member) => memberColor(member, members)} labelOf={memberStatus} tagsRef={tags} onSelect={onSelect} />
+        <NameButtons members={members.map((member) => ({ ...member, name: displayName(member) }))} selectedId={selectedId} colorOf={(member) => memberColor(member, members)} labelOf={memberStatus} tagsRef={tags} onSelect={onSelect} />
       </div>
     </div>
   );

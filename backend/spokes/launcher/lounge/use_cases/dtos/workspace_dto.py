@@ -12,11 +12,13 @@ class WorkspaceMember(BaseModel):
     is_me: bool
     is_online: bool
     in_meeting: bool
+    agent_name: str | None = None  # 라운지 에이전트로 회의에 참가 중이면 그 이름
 
 
 class WorkspaceMessage(BaseModel):
     id: int
     name: str
+    agent_name: str | None = None
     content: str
     created_at: datetime
     is_me: bool
@@ -30,6 +32,7 @@ class WorkspaceState(BaseModel):
 
 class MeetingRequest(BaseModel):
     joined: bool
+    agent_name: str | None = None  # 주인만: 어떤 에이전트로 참가할지
 
 
 class MessageRequest(BaseModel):

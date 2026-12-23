@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { X } from "lucide-react";
+
 import { cn } from "cn";
 
 // 반투명 유리 패널 + 네온 블루 테두리
@@ -18,6 +20,15 @@ export function Panel({ title, badge, className, children, delay = 0 }: { title:
       </h2>
       {children}
     </section>
+  );
+}
+
+// 패널 제목 오른쪽의 X 버튼
+export function CloseButton({ onClose }: { onClose: () => void }) {
+  return (
+    <button type="button" aria-label="창 닫기" onClick={onClose} className="-my-1 rounded-md p-1 text-slate-300 hover:bg-sky-500/20 hover:text-white focus-visible:outline-2 focus-visible:outline-cyan-300">
+      <X className="size-4" aria-hidden />
+    </button>
   );
 }
 
