@@ -75,7 +75,7 @@ export function LoungeRoom() {
             역할 미정
             <span className="font-semibold text-white tabular-nums">{(agents?.length ?? 0) - assigned.length}명</span>
           </p>
-          {selected && <p className="text-xs text-slate-300">{selected.name}: 아직 맡은 역할이 없습니다.</p>}
+          {selected && <p className="text-xs text-slate-300">{selected.name}: {selected.role ? `${selected.role} 담당 · 작업 화면은 준비 중입니다.` : "아직 맡은 역할이 없습니다."}</p>}
         </Panel>
       }
     />
