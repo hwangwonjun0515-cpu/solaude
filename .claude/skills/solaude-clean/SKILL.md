@@ -7,11 +7,11 @@ description: "Solaude 백엔드 기능 폴더(backend/spokes 아래)에 헥사�
 
 사용자가 먼저 만든 기능 폴더 경로를 인자로 받는다. 예: `/solaude-clean backend/spokes/abc`
 
-`backend/spokes/workspace/titanic`, `backend/spokes/workspace/seoul`, `backend/spokes/geust/saju` 세 기능이 함께 쓰는 구조를 뽑아 만든 뼈대다.
+`backend/spokes/workspace/titanic`, `backend/spokes/workspace/seoul`, `backend/spokes/geust/persona` 세 기능이 함께 쓰는 구조를 뽑아 만든 뼈대다.
 
 ## 필수 규칙 (MUST)
 
-1. MUST: 인자는 `backend/spokes/` 아래에 **이미 있는** 폴더여야 한다 (깊이는 상관없음. 예: `backend/spokes/geust/saju`). 없으면 만들지 않고 "폴더를 먼저 만드세요"라고 알린다.
+1. MUST: 인자는 `backend/spokes/` 아래에 **이미 있는** 폴더여야 한다 (깊이는 상관없음. 예: `backend/spokes/geust/persona`). 없으면 만들지 않고 "폴더를 먼저 만드세요"라고 알린다.
 2. MUST: 기능 이름 = 폴더 이름이며 snake_case여야 한다. 아니면 만들지 않고 알린다.
 3. MUST: 직접 파일을 만들지 않고 `scripts/scaffold.py`를 실행한다. 폴더·파일 목록은 스크립트의 `LAYOUT`, `FILES` 한곳에서만 관리한다.
 4. MUST: 기능 폴더를 포함한 **모든 폴더**에 빈 `__init__.py`를 만든다. (예외: `data/`는 데이터 파일을 두는 곳이라 패키지가 아니다)

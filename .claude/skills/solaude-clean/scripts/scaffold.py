@@ -1,4 +1,4 @@
-"""Scaffold the hexagonal + clean + DDD feature layout (titanic / seoul / saju pattern) into a target folder.
+"""Scaffold the hexagonal + clean + DDD feature layout (titanic / seoul / persona pattern) into a target folder.
 
 Every folder gets an __init__.py. Each feature file gets a class skeleton named after the file
 (abc_dto.py -> class AbcDto). Existing files are never modified.
@@ -51,7 +51,7 @@ FILES: dict[str, tuple[str, ...]] = {
     "use_cases/ports": ("{name}_input_port.py", "{name}_output_port.py", "{name}_repository_port.py"),
 }
 
-# Features live under this project-relative folder (any depth, e.g. backend/spokes/geust/saju).
+# Features live under this project-relative folder (any depth, e.g. backend/spokes/geust/persona).
 FEATURE_ROOT = Path("backend/spokes")
 SNAKE_CASE = re.compile(r"^[a-z][a-z0-9]*(_[a-z0-9]+)*$")
 SKIPPED_DIRS = {".git", ".venv", "venv", "__pycache__", "node_modules"}
