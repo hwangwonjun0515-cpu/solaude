@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { AtSign, CodeXml, House, Mail, Moon, Sun } from "lucide-react";
+import { AtSign, CodeXml, House, KeyRound, Mail, Moon, Sun } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -223,6 +223,11 @@ export function SiteLayout({ children }: { children: ReactNode }) {
                   <Link href="/workspace">작업장</Link>
                 </Button>
               )}
+              <Button asChild variant="outline" size="icon-sm">
+                <Link href="/password" aria-label="비밀번호 변경" title="비밀번호 변경">
+                  <KeyRound aria-hidden />
+                </Link>
+              </Button>
               <Button variant="outline" size="sm" onClick={logout} disabled={loggingOut}>
                 {loggingOut ? "로그아웃 중…" : "로그아웃"}
               </Button>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { SubmitEvent } from "react";
 import { cn } from "cn";
 
+import type { CodePurpose } from "@/components/code-form";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,11 +23,13 @@ import { Input } from "@/components/ui/input";
 
 export function LoginForm({
   onLogin,
+  onStartCode,
   initialError = "",
   className,
   ...props
 }: React.ComponentProps<"div"> & {
   onLogin: (email: string) => void;
+  onStartCode: (purpose: CodePurpose) => void;
   initialError?: string;
 }) {
   const [error, setError] = useState(initialError);
@@ -78,13 +81,13 @@ export function LoginForm({
               <Field>
                 <div className="flex items-center">
                   <FieldLabel htmlFor="password">비밀번호</FieldLabel>
-                  {/* 아직 기능 없음: 비밀번호 찾기 구현 시 연결 */}
-                  <a
-                    href="#"
+                  <button
+                    type="button"
+                    onClick={() => onStartCode("reset")}
                     className="ml-auto inline-block text-sm underline-offset-4 hover:underline"
                   >
                     비밀번호를 잊으셨나요?
-                  </a>
+                  </button>
                 </div>
                 <Input
                   id="password"
@@ -104,7 +107,14 @@ export function LoginForm({
                   <a href="/api/auth/google">Google로 로그인</a>
                 </Button>
                 <FieldDescription className="text-center">
-                  계정이 없으신가요? <a href="#">회원가입</a>
+                  처음이신가요?{" "}
+                  <button
+                    type="button"
+                    onClick={() => onStartCode("signup")}
+                    className="underline underline-offset-4 hover:text-primary"
+                  >
+                    회원가입 · 첫 로그인
+                  </button>
                 </FieldDescription>
               </Field>
             </FieldGroup>

@@ -1,5 +1,6 @@
 import base64
 import hashlib
+import json
 import logging
 import os
 import secrets
@@ -8,7 +9,7 @@ from urllib.parse import urlencode
 import httpx
 from fastapi import HTTPException
 
-from shared.auth.model.auth_model import AuthModel
+from shared.auth.model.auth_model import AuthModel, PasswordRequest
 
 
 logger = logging.getLogger("uvicorn.error")
@@ -58,6 +59,65 @@ class AuthService:
             raise HTTPException(401, "이메일 또는 비밀번호를 확인하세요.")
         session = result.json()
         return {"email": session["user"]["email"], **self.session_token(session)}
+
+    # 회원가입·첫 로그인·비밀번호 찾기 공통: 메일로 인증코드를 보낸다. 처음 보는 이메일이면 미확인 계정이 만들어진다
+    # 가입된 이메일인지는 응답으로 알려 주지 않는다
+    async def send_code(self, email: str) -> None:
+        result = await self.request("POST", "otp", body={"email": email.strip().lower(), "create_user": True})
+        if not result.is_success:
+            logger.warning("인증코드 발송 실패: HTTP %s %s", result.status_code, self.error_code(result))
+            raise HTTPException(400, "인증코드를 보내지 못했습니다. 이메일 주소를 확인해 주세요.")
+
+    # 코드가 맞아야 이메일이 확인되고 세션이 생긴다
+    async def verify_code(self, email: str, code: str) -> dict:
+        result = await self.request(
+            "POST", "verify", body={"type": "email", "email": email.strip().lower(), "token": code},
+        )
+        if not result.is_success:
+            raise HTTPException(400, "인증코드가 맞지 않거나 만료되었습니다.")
+        session = result.json()
+        return {"email": session["user"]["email"], **self.session_token(session)}
+
+    async def change_password(self, data: PasswordRequest, token: str) -> None:
+        user = await self.current_user(token)
+        if self.needs_current_password(token):
+            if not data.current_password:
+                raise HTTPException(400, "현재 비밀번호를 입력해 주세요.")
+            check = await self.request(
+                "POST", "token?grant_type=password",
+                body={"email": user["email"], "password": data.current_password},
+            )
+            if not check.is_success:
+                raise HTTPException(400, "현재 비밀번호가 맞지 않습니다.")
+
+        body = {"password": data.new_password}
+        if data.current_password:
+            body["current_password"] = data.current_password
+        result = await self.request("PUT", "user", token=token, body=body)
+        if not result.is_success:
+            code = self.error_code(result)
+            if code == "same_password":
+                raise HTTPException(400, "지금 쓰는 비밀번호와 다른 비밀번호를 입력해 주세요.")
+            if code == "weak_password":
+                raise HTTPException(400, "너무 쉬운 비밀번호입니다. 더 복잡하게 만들어 주세요.")
+            logger.warning("비밀번호 변경 실패: HTTP %s %s", result.status_code, code)
+            raise HTTPException(400, "비밀번호를 바꾸지 못했습니다. 다시 로그인한 뒤 시도해 주세요.")
+
+    # 비밀번호로 로그인한 세션이면 True. 인증코드·구글로 로그인했으면 이미 본인 확인을 했고 비밀번호가 없을 수도 있어 False
+    # 토큰의 amr(로그인 방법)을 읽는다. 서명은 current_user에서 Supabase가 확인한 토큰만 넘긴다
+    @staticmethod
+    def needs_current_password(token: str) -> bool:
+        payload = token.split(".")[1]
+        claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+        methods = {entry.get("method") for entry in claims.get("amr") or []}
+        return not methods & {"otp", "oauth"}
+
+    @staticmethod
+    def error_code(result: httpx.Response) -> str | None:
+        try:
+            return result.json().get("error_code")
+        except ValueError:
+            return None
 
     async def current_user(self, token: str) -> dict:
         result = await self.request("GET", "user", token=token)

@@ -13,6 +13,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
+from hub.orchestrator.adapter.inbound.api.orchestrator_router import router as orchestrator_router
 from shared.auth.controller.auth_controller import FRONTEND_ORIGINS, require_frontend, require_owner, require_workspace_member
 from shared.auth.controller.auth_controller import router as auth_router
 from spokes.launcher.feature.adapter.inbound.api.v1.router.feature_router import router as feature_router
@@ -79,6 +80,7 @@ app.include_router(mail_router, dependencies=[Depends(require_owner)])
 # 라운지·게임 개발실: 주인만 / 작업장: 우리 팀(3팀)만. 그 외는 403
 app.include_router(lounge_router, dependencies=[Depends(require_owner)])
 app.include_router(game_lab_router, dependencies=[Depends(require_owner)])
+app.include_router(orchestrator_router, dependencies=[Depends(require_owner)])
 app.include_router(workspace_router, dependencies=[Depends(require_workspace_member)])
 
 

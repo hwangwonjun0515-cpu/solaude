@@ -6,6 +6,7 @@ export type MeResponse = {
   is_admin: boolean;
   is_owner: boolean;
   is_workspace_member: boolean;
+  needs_current_password: boolean;
 };
 
 // 로그인 상태를 모든 화면이 함께 씀
@@ -17,16 +18,24 @@ type AuthState = {
   isAdmin: boolean;
   isOwner: boolean;
   isWorkspaceMember: boolean;
+  needsCurrentPassword: boolean; // 비밀번호를 바꿀 때 현재 비밀번호를 물어야 하는지
   setUser: (user: MeResponse) => void;
 };
 
-export const LOGGED_OUT: MeResponse = { email: null, is_admin: false, is_owner: false, is_workspace_member: false };
+export const LOGGED_OUT: MeResponse = { email: null, is_admin: false, is_owner: false, is_workspace_member: false, needs_current_password: false };
 
 export const useAuthStore = create<AuthState>()((set) => ({
   email: undefined,
   isAdmin: false,
   isOwner: false,
   isWorkspaceMember: false,
+  needsCurrentPassword: false,
   setUser: (user) =>
-    set({ email: user.email, isAdmin: user.is_admin, isOwner: user.is_owner, isWorkspaceMember: user.is_workspace_member }),
+    set({
+      email: user.email,
+      isAdmin: user.is_admin,
+      isOwner: user.is_owner,
+      isWorkspaceMember: user.is_workspace_member,
+      needsCurrentPassword: user.needs_current_password,
+    }),
 }));

@@ -1,9 +1,11 @@
 "use client";
 
-import { use, useEffect } from "react";
+import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+import { CodeForm } from "@/components/code-form";
+import type { CodePurpose } from "@/components/code-form";
 import { LoginForm } from "@/components/login-form";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
@@ -23,9 +25,14 @@ export default function LoginPage({
   const isWorkspaceMember = useAuthStore((state) => state.isWorkspaceMember);
   const setUser = useAuthStore((state) => state.setUser);
   const router = useRouter();
+  // 회원가입·비밀번호 찾기 중이면 그 종류, 아니면 null(일반 로그인)
+  const [purpose, setPurpose] = useState<CodePurpose | null>(null);
   useEffect(() => {
-    if (email) router.replace(isOwner ? "/lounge" : isWorkspaceMember ? "/workspace" : "/");
-  }, [email, isOwner, isWorkspaceMember, router]);
+    if (!email) return;
+    // 인증코드로 들어온 사람은 비밀번호부터 정한다
+    if (purpose) router.replace("/password");
+    else router.replace(isOwner ? "/lounge" : isWorkspaceMember ? "/workspace" : "/");
+  }, [email, isOwner, isWorkspaceMember, purpose, router]);
 
   // 우리 팀 여부는 /login 응답에 없어서, 로그인 직후 /me로 다시 받아 온다
   function loadUser() {
@@ -39,10 +46,15 @@ export default function LoginPage({
         <Button asChild variant="link" className="self-start px-0">
           <Link href="/">← 메인으로</Link>
         </Button>
-        <LoginForm
-          onLogin={loadUser}
-          initialError={error === "google" ? "Google 로그인에 실패했습니다. 다시 시도해 주세요." : ""}
-        />
+        {purpose ? (
+          <CodeForm purpose={purpose} onVerified={loadUser} onCancel={() => setPurpose(null)} />
+        ) : (
+          <LoginForm
+            onLogin={loadUser}
+            onStartCode={setPurpose}
+            initialError={error === "google" ? "Google 로그인에 실패했습니다. 다시 시도해 주세요." : ""}
+          />
+        )}
       </div>
     </main>
   );

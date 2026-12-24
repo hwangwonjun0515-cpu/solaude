@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 
-from shared.auth.model.auth_model import AuthModel, MeResponse
+from shared.auth.model.auth_model import AuthModel, CodeRequest, CodeVerifyRequest, MeResponse, PasswordRequest
 from shared.auth.service.auth_service import AuthService
 
 FRONTEND_ORIGINS = ["http://127.0.0.1:3000", "http://localhost:3000", "https://solaude.com", "https://www.solaude.com"]
@@ -74,6 +74,30 @@ async def login(data: AuthModel, request: Request, response: Response):
     return {"email": session["email"]}
 
 
+# 회원가입·첫 로그인·비밀번호 찾기 1단계: 이메일로 인증코드를 보낸다
+@router.post("/auth/code", dependencies=[Depends(require_frontend)])
+async def send_code(data: CodeRequest):
+    await auth_service.send_code(data.email)
+    return {"ok": True}
+
+
+# 2단계: 인증코드가 맞으면 로그인 쿠키를 심는다. 이어서 화면이 비밀번호 설정(/password)으로 보낸다
+@router.post("/auth/code/verify", dependencies=[Depends(require_frontend)])
+async def verify_code(data: CodeVerifyRequest, request: Request, response: Response):
+    session = await auth_service.verify_code(data.email, data.code)
+    set_session_cookie(response, session, is_https(request))
+    return {"email": session["email"]}
+
+
+# 비밀번호 설정·변경: 로그인한 본인 것만 바꾼다
+@router.post("/auth/password", dependencies=[Depends(require_frontend)])
+async def change_password(data: PasswordRequest, naebiseo_access: str | None = Cookie(default=None)):
+    if not naebiseo_access:
+        raise HTTPException(401, "로그인해 주세요.")
+    await auth_service.change_password(data, naebiseo_access)
+    return {"ok": True}
+
+
 # 구글 로그인 1단계: PKCE 확인 값을 쿠키에 두고 Supabase의 구글 로그인 화면으로 보낸다
 @router.get("/auth/google")
 def google_login(request: Request):
@@ -122,7 +146,9 @@ async def me(naebiseo_access: str | None = Cookie(default=None)):
     roles = await auth_service.roles(email, naebiseo_access)
     if roles["is_workspace_member"]:
         await auth_service.enter_workspace(naebiseo_access)
-    return MeResponse(email=email, **roles)
+    return MeResponse(
+        email=email, needs_current_password=auth_service.needs_current_password(naebiseo_access), **roles,
+    )
 
 
 @router.post("/logout", dependencies=[Depends(require_frontend)])

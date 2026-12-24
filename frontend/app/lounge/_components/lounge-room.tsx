@@ -11,6 +11,7 @@ import { memberLook, memberRank, type WorkspaceMember, type WorkspaceState } fro
 import { api } from "@/lib/api";
 import { CloseButton, Panel } from "./hud";
 import { agentLabel, type LoungeAgent } from "./lounge-data";
+import { OrchestratorChat } from "./orchestrator-chat";
 import { agentLook } from "./robot-look";
 import { LoadError, Loading, PersonList, RoomShell, useAnimate } from "./room-shell";
 
@@ -104,6 +105,7 @@ export function LoungeRoom() {
           <Loading />
         )
       }
+      bottom={selected && memberOf(selected)?.is_leader && <OrchestratorChat />}
       side={
         selected && (
           <Panel title="AVATAR" badge={<CloseButton onClose={() => selectAgent(null)} />}>
