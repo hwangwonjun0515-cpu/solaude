@@ -21,6 +21,8 @@ export type WorkspaceMessage = {
   content: string;
   created_at: string;
   is_me: boolean;
+  file_name: string | null; // 있으면 파일 대화이고 content는 비어 있다
+  file_size: number | null;
 };
 
 // 주인이 캐릭터를 옮긴 기록 한 번: 높이 height에서 (x, z) 자리에 내려놓았다

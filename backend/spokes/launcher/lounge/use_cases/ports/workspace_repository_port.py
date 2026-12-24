@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from ..dtos.workspace_dto import MoveRequest, WorkspaceState
+from ..dtos.workspace_dto import MoveRequest, WorkspaceFile, WorkspaceState
 
 
 class WorkspaceError(RuntimeError):
@@ -13,6 +13,14 @@ class NotInMeetingError(RuntimeError):
 
 class UnknownAgentError(RuntimeError):
     """라운지에 없는 에이전트를 골랐을 때"""
+
+
+class InvalidFileError(RuntimeError):
+    """받을 수 없는 형식이거나 크기인 파일"""
+
+
+class FileMissingError(RuntimeError):
+    """파일이 없거나 회의에 참가하지 않은 사람이 받으려 했을 때"""
 
 
 class MoveNotAllowedError(RuntimeError):
@@ -37,4 +45,14 @@ class WorkspaceRepositoryPort(ABC):
     # 회의에 참가 중이 아니면 False
     @abstractmethod
     async def send_message(self, content: str) -> bool:
+        ...
+
+    # 회의에 참가 중이 아니면 False
+    @abstractmethod
+    async def send_file(self, file: WorkspaceFile, content: bytes) -> bool:
+        ...
+
+    # 회의에 참가 중이 아니거나 파일이 없으면 None
+    @abstractmethod
+    async def get_file(self, message_id: int) -> tuple[str, bytes] | None:
         ...

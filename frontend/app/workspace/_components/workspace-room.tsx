@@ -88,6 +88,7 @@ export function WorkspaceRoom() {
             state={state}
             onMeeting={(joined, agentName) => send("/workspace/meeting", { joined, agent_name: agentName })}
             onMessage={(content) => send("/workspace/messages", { content })}
+            onFile={(file) => send(`/workspace/files?filename=${encodeURIComponent(file.name)}`, file)}
           />
         )
       }

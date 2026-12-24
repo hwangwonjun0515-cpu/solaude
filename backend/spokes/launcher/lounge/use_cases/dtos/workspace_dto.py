@@ -22,6 +22,14 @@ class WorkspaceMessage(BaseModel):
     content: str
     created_at: datetime
     is_me: bool
+    file_name: str | None = None  # 있으면 파일 대화이고 content는 비어 있다
+    file_size: int | None = None
+
+
+# 저장소에 있는 파일 한 개의 이름과 위치 (서버 안에서만 쓴다)
+class WorkspaceFile(BaseModel):
+    name: str
+    path: str
 
 
 # 주인이 캐릭터를 옮긴 기록 한 번: 높이 height에서 (x, z) 자리에 내려놓았다

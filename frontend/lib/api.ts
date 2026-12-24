@@ -4,13 +4,14 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, body?: object): Promise<T> {
+export async function api<T>(path: string, body?: object | Blob): Promise<T> {
   // /api/... 요청은 next.config.ts의 rewrites가 백엔드로 전달한다
   const response = await fetch(`/api${path}`, {
     ...(body && {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      // 파일(Blob)은 내용을 그대로, 나머지는 JSON으로 보낸다
+      headers: { "Content-Type": body instanceof Blob ? "application/octet-stream" : "application/json" },
+      body: body instanceof Blob ? body : JSON.stringify(body),
     }),
   }).catch(() => {
     throw new Error("백엔드에 연결할 수 없습니다.");

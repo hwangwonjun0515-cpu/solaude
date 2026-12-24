@@ -22,9 +22,10 @@ class AuthService:
     def __init__(self):
         pass
 
-    # base: Supabase Auth는 auth/v1, 테이블 조회(PostgREST)는 rest/v1
+    # base: Supabase Auth는 auth/v1, 테이블 조회(PostgREST)는 rest/v1, 파일은 storage/v1 (content는 올릴 파일 내용)
     async def request(
         self, method: str, path: str, *, token: str | None = None, body: dict | None = None, base: str = "auth/v1",
+        content: bytes | None = None,
     ) -> httpx.Response:
         url = os.getenv("SUPABASE_URL")
         key = os.getenv("SUPABASE_PUBLISHABLE_KEY")
@@ -34,12 +35,14 @@ class AuthService:
         headers = {"apikey": key}
         if token:
             headers["Authorization"] = f"Bearer {token}"
+        if content is not None:
+            headers["Content-Type"] = "application/octet-stream"
 
         try:
-            async with httpx.AsyncClient(timeout=10) as client:
+            async with httpx.AsyncClient(timeout=10 if content is None else 30) as client:
                 result = await client.request(
                     method, f"{url.rstrip('/')}/{base}/{path}",
-                    headers=headers, json=body,
+                    headers=headers, json=body, content=content,
                 )
         except httpx.RequestError as error:
             raise HTTPException(502, "인증 서버에 연결할 수 없습니다.") from error
