@@ -1,5 +1,5 @@
-from ..dtos.workspace_dto import MoveRequest, WorkspaceState
-from ..ports.workspace_repository_port import AgentNotAllowedError, MoveNotAllowedError, NotInMeetingError, UnknownAgentError, WorkspaceRepositoryPort
+from ..dtos.workspace_dto import MoveRequest, WorkspaceAgent, WorkspaceState
+from ..ports.workspace_repository_port import MoveNotAllowedError, NotInMeetingError, UnknownAgentError, WorkspaceRepositoryPort
 from .lounge_interactor import ASSIGNED_AGENTS
 
 
@@ -11,13 +11,13 @@ class WorkspaceInteractor:
     async def get_state(self) -> WorkspaceState:
         return await self.repository.get_state()
 
+    # 회의에 참가할 때 고를 수 있는 에이전트
+    def list_agents(self) -> list[WorkspaceAgent]:
+        return [WorkspaceAgent(name=agent.name, role=agent.role) for agent in ASSIGNED_AGENTS]
+
     async def set_meeting(self, joined: bool, agent_name: str | None) -> WorkspaceState:
-        if agent_name is not None:
-            if agent_name not in {agent.name for agent in ASSIGNED_AGENTS}:
-                raise UnknownAgentError("라운지에 없는 에이전트입니다.")
-            # 팀장(is_leader)은 users.is_owner, 곧 주인이다
-            if not any(member.is_me and member.is_leader for member in (await self.repository.get_state()).members):
-                raise AgentNotAllowedError("에이전트로 참가하는 것은 주인만 할 수 있습니다.")
+        if agent_name is not None and agent_name not in {agent.name for agent in ASSIGNED_AGENTS}:
+            raise UnknownAgentError("라운지에 없는 에이전트입니다.")
         if not await self.repository.set_meeting(joined, agent_name):
             raise NotInMeetingError("접속 상태를 찾지 못했습니다. 새로고침해 주세요.")
         return await self.repository.get_state()

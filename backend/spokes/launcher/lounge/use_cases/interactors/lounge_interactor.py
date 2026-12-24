@@ -14,14 +14,13 @@ class AssignedAgent(NamedTuple):
 
 # 역할을 정한 에이전트. 여기에 한 줄 추가하면 라운지 캐릭터가 한 명씩 바뀐다
 ASSIGNED_AGENTS = [
-    AssignedAgent("saju", "사주 관리", "/admin/saju"),
+    AssignedAgent("persona", "사주 관리", "/admin/persona"),
     AssignedAgent("메일 관리자", "메일 관리", "/admin/mail"),
     AssignedAgent("퍼블리셔", "화면 디자인"),
-    AssignedAgent("디벨로퍼", "기능 개발"),
     AssignedAgent("아키텍트", "구조 설계"),
     AssignedAgent("DBA", "DB 관리"),
-    AssignedAgent("데브1", "개발 1"),
-    AssignedAgent("데브2", "개발 2"),
+    AssignedAgent("디벨로퍼", "개발 1"),
+    AssignedAgent("데브옵스", "개발 2"),
     AssignedAgent("게이머", "게임 개발실", "/admin/game-lab"),
 ]
 

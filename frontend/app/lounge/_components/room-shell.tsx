@@ -155,7 +155,7 @@ export function RoomShell({
         </div>
 
         {side && <div className={cn(hud, "lg:top-4 lg:right-4 lg:w-56")}>{side}</div>}
-        {bottom && <div className={cn(hud, "lg:right-4 lg:bottom-4 lg:w-72")}>{bottom}</div>}
+        {bottom && <div className={cn(hud, "lg:right-4 lg:bottom-4")}>{bottom}</div>}
         {detail && <div className={cn(hud, "lg:bottom-4 lg:left-4 lg:w-56")}>{detail}</div>}
       </div>
     </div>

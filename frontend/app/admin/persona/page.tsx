@@ -11,8 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuthStore } from "@/stores/auth-store";
 
-// 사주 관리 화면: 라운지의 "saju" 캐릭터를 누르면 오는 곳. 사주풀이 기능이 생기면 여기서 관리한다
-export default function AdminSajuPage() {
+// 사주 관리 화면: 라운지의 "persona" 캐릭터를 누르면 오는 곳. 사주풀이 기능이 생기면 여기서 관리한다
+export default function AdminPersonaPage() {
   const email = useAuthStore((state) => state.email);
   const isAdmin = useAuthStore((state) => state.isAdmin);
   const router = useRouter();
@@ -41,7 +41,7 @@ export default function AdminSajuPage() {
 
       <Card>
         <CardHeader className="flex flex-row items-center gap-4">
-          <Image src="/saju-seal.svg" alt="" width={40} height={40} className="size-10" />
+          <Image src="/persona-seal.svg" alt="" width={40} height={40} className="size-10" />
           <div className="flex flex-col gap-1.5">
             <CardTitle className="flex items-center gap-2">
               사주풀이 페이지

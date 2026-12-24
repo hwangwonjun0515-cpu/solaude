@@ -82,7 +82,7 @@ export function OrchestratorChat() {
   }
 
   return (
-    <Panel title="ORCHESTRATOR">
+    <Panel title="ORCHESTRATOR" className="lg:w-72">
       <div role="log" aria-label="오케스트레이터 대화" className="flex max-h-72 flex-col gap-2 overflow-y-auto text-sm">
         {messages.length === 0 && <p className="text-xs text-slate-300">시킬 일을 말해 주세요. 예: 받은 메일 보여 줘</p>}
         {messages.map((message) => (

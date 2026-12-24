@@ -86,7 +86,6 @@ export function WorkspaceRoom() {
         state && (
           <MeetingPanel
             state={state}
-            canPickAgent={isOwner}
             onMeeting={(joined, agentName) => send("/workspace/meeting", { joined, agent_name: agentName })}
             onMessage={(content) => send("/workspace/messages", { content })}
           />

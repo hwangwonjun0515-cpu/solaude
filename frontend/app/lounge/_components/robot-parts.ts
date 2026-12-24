@@ -70,7 +70,7 @@ function gearParts(gear: Gear | null, color: string): Record<"torso" | "torsoGlo
       parts.torso.push({ shape: box(0.24, 0.08, 0.05, 0.02), color: JOINT, at: [0, 0.79, 0.15] }, ...both((side) => [{ shape: ball(0.05), color, at: [side * 0.12, 0.78, 0.15], size: [1, 1.1, 0.6] }]));
       parts.torsoGlow.push(...both((side) => [{ shape: ball(0.014), color: "#ffffff", at: [side * 0.06, 0.8, 0.178] }]));
       break;
-    case "saju": // 머리 뒤 천체 고리와 별
+    case "persona": // 머리 뒤 천체 고리와 별
       parts.head.push({ shape: ring(0.36, 0.014), color, at: [0, 0.06, -0.16] });
       for (let index = 0; index < 8; index++) {
         const angle = (index / 8) * Math.PI * 2;

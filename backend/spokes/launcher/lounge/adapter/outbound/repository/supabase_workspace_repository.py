@@ -5,7 +5,7 @@ from ....use_cases.ports.workspace_repository_port import WorkspaceError, Worksp
 
 
 # Supabase DB 함수 workspace_*(): 테이블을 직접 읽지 않고, 함수가 로그인한 사람이 우리 팀인지 다시 확인한다
-# (정의: backend/supabase/migrations/20261223_workspace_presence_and_meeting.sql, 20261223_workspace_meeting_agent.sql, 20261223_workspace_moves.sql)
+# (정의: backend/supabase/migrations/20261223_workspace_presence_and_meeting.sql, 20261223_workspace_meeting_agent.sql, 20261223_workspace_moves.sql, 20261224_workspace_member_agent.sql)
 class SupabaseWorkspaceRepository(WorkspaceRepositoryPort):
     def __init__(self, token: str):
         self.token = token

@@ -15,7 +15,7 @@ type LauncherItem = { label: string; logo: ReactNode; href: string };
 const launcherItems: LauncherItem[] = [
   { label: "로그인", logo: <LockKeyhole className="size-8 text-blue-600 dark:text-blue-400" aria-hidden />, href: "/login" },
   { label: "타이타닉", logo: <Image src="/ship.svg" alt="" width={32} height={32} className="size-8 dark:invert" />, href: "/titanic" },
-  { label: "사주풀이", logo: <Image src="/saju-seal.svg" alt="" width={32} height={32} className="size-8" />, href: "#" }, // 화면이 생기면 주소를 넣음
+  { label: "사주풀이", logo: <Image src="/persona-seal.svg" alt="" width={32} height={32} className="size-8" />, href: "#" }, // 화면이 생기면 주소를 넣음
   { label: "피처작업", logo: <FileSpreadsheet className="size-8 text-green-600 dark:text-green-400" aria-hidden />, href: "/feature" },
   { label: "seoul", logo: <Cctv className="size-8 text-red-600 dark:text-red-400" aria-hidden />, href: "/seoul-cctv" },
 ];

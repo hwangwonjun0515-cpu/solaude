@@ -11,10 +11,6 @@ class NotInMeetingError(RuntimeError):
     """접속이 끝났거나 회의에 참가하지 않은 사람이 요청했을 때"""
 
 
-class AgentNotAllowedError(RuntimeError):
-    """주인이 아닌 사람이 에이전트로 참가하려 했을 때"""
-
-
 class UnknownAgentError(RuntimeError):
     """라운지에 없는 에이전트를 골랐을 때"""
 

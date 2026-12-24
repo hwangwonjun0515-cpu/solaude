@@ -5,7 +5,7 @@ export type RobotKind = "owner" | "admin" | "agent";
 // symbol = 홀로그램 화면에 띄우는 글자, color = 에이전트의 포인트 색
 const GEARS = {
   game: { symbol: "●▲■", color: "#d946ef" },
-  saju: { symbol: "四柱", color: "#a78bfa" },
+  persona: { symbol: "四柱", color: "#a78bfa" },
   mail: { symbol: "@", color: "#38bdf8" },
   design: { symbol: "Aa", color: "#f472b6" },
   blueprint: { symbol: "◇", color: "#fb923c" },
@@ -28,14 +28,14 @@ export type RobotLook = {
 // 위에서부터 먼저 맞는 장비를 쓴다. 맞는 것이 없으면 general
 const GEAR_WORDS: [RegExp, Gear][] = [
   [/게임|게이머/, "game"],
-  [/사주|saju/i, "saju"],
+  [/사주|persona/i, "persona"],
   [/메일/, "mail"],
   [/디자인|퍼블리셔/, "design"],
   [/설계|아키텍트/, "blueprint"],
   [/DB/i, "database"],
-  [/개발 ?1|데브 ?1/, "terminal"],
-  [/개발 ?2|데브 ?2/, "modules"],
-  [/개발|디벨로퍼/, "code"],
+  [/개발 ?1|디벨로퍼/, "terminal"],
+  [/개발 ?2|데브옵스/, "modules"],
+  [/개발/, "code"],
 ];
 
 export const OWNER_COLOR = "#facc15";

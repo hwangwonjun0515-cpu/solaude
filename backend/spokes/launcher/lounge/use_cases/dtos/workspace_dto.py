@@ -40,9 +40,15 @@ class WorkspaceState(BaseModel):
     moves: list[WorkspaceMove] = []  # 최근 몇 초 동안의 기록만
 
 
+# GET /workspace/agents 응답: 회의에 참가할 때 고를 수 있는 에이전트 한 명
+class WorkspaceAgent(BaseModel):
+    name: str
+    role: str
+
+
 class MeetingRequest(BaseModel):
     joined: bool
-    agent_name: str | None = None  # 주인만: 어떤 에이전트로 참가할지
+    agent_name: str | None = None  # 어떤 에이전트로 참가할지. null이면 본인 이름으로 참가한다
 
 
 # 값의 범위는 작업장 바닥 크기와 들 수 있는 높이보다 조금 넉넉하다

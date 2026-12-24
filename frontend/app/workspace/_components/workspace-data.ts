@@ -11,6 +11,9 @@ export type WorkspaceMember = Avatar & {
   agent_name: string | null; // 라운지 에이전트로 회의에 참가 중이면 그 이름
 };
 
+// GET /workspace/agents 응답 (backend workspace_dto.py의 WorkspaceAgent와 같은 모양)
+export type WorkspaceAgent = { name: string; role: string };
+
 export type WorkspaceMessage = {
   id: number;
   name: string;
@@ -41,9 +44,9 @@ export function memberRank(member: WorkspaceMember) {
   return member.is_leader ? { text: "OWNER", color: OWNER_COLOR } : { text: "ADMIN", color: ADMIN_COLOR };
 }
 
-// OWNER가 에이전트로 회의에 참가하면 그 에이전트의 홀로그램을 함께 띄운다
+// 에이전트로 회의에 참가하면 그 에이전트의 홀로그램을 함께 띄운다
 export function memberLook(member: WorkspaceMember): RobotLook {
-  if (!member.is_leader) return { kind: "admin", color: ADMIN_COLOR, gear: "manage" };
+  if (!member.is_leader) return { kind: "admin", color: ADMIN_COLOR, gear: member.agent_name ? gearOf(member.agent_name) : "manage" };
   return { kind: "owner", color: OWNER_COLOR, gear: member.agent_name ? gearOf(member.agent_name) : null };
 }
 
